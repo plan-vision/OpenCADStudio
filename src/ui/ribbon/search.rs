@@ -49,11 +49,9 @@ pub(super) const MAGNIFIER_W: f32 = 24.0;
 const MAGNIFIER_H: f32 = 20.0;
 /// Size of the typed text and the placeholder.
 const INPUT_SIZE: f32 = crate::ui::style::text::UI;
-/// The field over the magnifier button on a narrow window, and how far above
-/// the button it stands.
+/// The field over the magnifier button on a narrow window.
 const FIELD_W: f32 = 300.0;
 const FIELD_H: f32 = 24.0;
-const FIELD_ABOVE: f32 = 2.0;
 /// How long a temporary box stays after a press elsewhere, so a press on its
 /// own buttons or results still lands.
 const BLUR_DELAY: Duration = Duration::from_millis(200);
@@ -1083,11 +1081,16 @@ impl Ribbon {
     fn search_anchor(&self) -> Option<Rectangle> {
         let b = recent_bounds(BOX_ID)?;
         Some(if self.narrow() {
+            let height = if crate::host_controls_enabled() {
+                FIELD_H.min(self.visible_host_header_height())
+            } else {
+                FIELD_H
+            };
             Rectangle {
                 x: b.x + b.width - FIELD_W,
-                y: b.y - FIELD_ABOVE,
+                y: b.center_y() - height / 2.0,
                 width: FIELD_W,
-                height: FIELD_H,
+                height,
             }
         } else {
             b
@@ -1111,7 +1114,7 @@ impl Ribbon {
         };
         let mut layer = column![];
         if field {
-            let field = self.watch_presses(self.search_field(FIELD_W, FIELD_H, End::None));
+            let field = self.watch_presses(self.search_field(FIELD_W, anchor.height, End::None));
             layer = layer.push(container(field).padding(Padding {
                 left: anchor.x - x,
                 ..Padding::ZERO

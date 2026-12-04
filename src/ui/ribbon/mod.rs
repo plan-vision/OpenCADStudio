@@ -1785,9 +1785,15 @@ impl Ribbon {
         )))
     }
 
+    // The host clips the first four pixels of the embedded ribbon.
+    fn visible_host_header_height(&self) -> f32 {
+        self.tab_row_h() - 4.0
+    }
+
     fn header_end_controls(&self, dirty: bool) -> Element<'_, Message> {
         let search = self.search_box();
         if crate::host_controls_enabled() {
+            let search = container(search).center_y(self.visible_host_header_height());
             row![search, self.host_exit_button(dirty)].spacing(HOST_END_GAP).align_y(iced::Bottom).into()
         } else {
             search

@@ -730,7 +730,7 @@ impl StatusBar {
         ));
         if let Some(dirty) = host_save {
             pills.push(
-                button(text(t!("Save")).size(12))
+                button(text(t!("Save")).size(12).height(Length::Fill).align_y(iced::Center))
                     .on_press_maybe(dirty.then_some(Message::HostSave))
                     .height(24)
                     .padding([2, 9])

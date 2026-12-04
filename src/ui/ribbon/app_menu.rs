@@ -88,7 +88,7 @@ impl Ribbon {
 
     pub fn host_exit_button(&self, dirty: bool) -> Element<'_, Message> {
         let icon = include_bytes!("../../../assets/icons/ui/exit_editor.svg");
-        let size = 22.0;
+        let size = 20.0;
         let image = if dirty {
             icons::themed(icon, size)
         } else {

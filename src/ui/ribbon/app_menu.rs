@@ -93,17 +93,21 @@ impl Ribbon {
         } else {
             icons::tinted(icon, 16.0, |_| Color::WHITE)
         };
+        // The host clips the first 3 px of the embedded ribbon.
+        let row_height = self.tab_row_h();
         let exit = button(container(image).center(iced::Fill))
             .width(HOST_BUTTON_W)
-            .height(self.tab_row_h())
+            .height(row_height - 3.0)
             .padding(0)
             .on_press(Message::HostExit)
             .style(if dirty { button::subtle } else { chrome::host_primary_button });
-        crate::ui::kit::tooltip(
+        container(crate::ui::kit::tooltip(
             exit,
             crate::t!("Back"),
             crate::ui::kit::TipPosition::Bottom,
-        )
+        ))
+        .align_bottom(row_height)
+        .into()
     }
 
     /// The application menu under the logo: the file commands and Options,

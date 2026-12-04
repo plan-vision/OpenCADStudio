@@ -3807,7 +3807,7 @@ bg={bg_ms:.1}ms n={view_count}"
                     );
                 }
                 if !self.show_menu_bar && !self.draws_title_bar() && crate::host_controls_enabled() {
-                    col = col.push(self.ribbon.logo_button(false));
+                    col = col.push(row![self.ribbon.logo_button(false), Space::new().width(iced::Fill), self.ribbon.host_exit_button()].align_y(iced::Center));
                 }
             } else {
                 col = col.push(

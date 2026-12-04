@@ -67,6 +67,7 @@ pub struct StatusMenuData<'a> {
 
 /// Drawing/layout inputs used to build the status bar's layout and scale controls.
 pub struct StatusBarLayoutState<'a> {
+    pub host_save: Option<bool>,
     pub layouts: Arc<Vec<String>>,
     pub block_tabs: Vec<String>,
     pub current_layout: &'a str,
@@ -194,6 +195,7 @@ impl StatusBar {
         spacemouse: Option<Element<'a, Message>>,
     ) -> Element<'a, Message> {
         let StatusBarLayoutState {
+            host_save,
             layouts,
             block_tabs,
             current_layout,
@@ -726,6 +728,27 @@ impl StatusBar {
             statusbar_menu::customization_entries(config),
             200.0,
         ));
+        if let Some(dirty) = host_save {
+            pills.push(
+                button(text(t!("Save")).size(12))
+                    .on_press_maybe(dirty.then_some(Message::HostSave))
+                    .height(24)
+                    .padding([2, 9])
+                    .style(|theme, status| {
+                        if status == button::Status::Disabled {
+                            return button::subtle(theme, status);
+                        }
+                        let mut style = button::primary(theme, status);
+                        #[cfg(target_arch = "wasm32")]
+                        if let Some(rgb) = crate::io::host_bridge::host_primary() {
+                            style.background = Some(Color::from_rgb8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8).into());
+                        }
+                        style.text_color = Color::WHITE;
+                        style
+                    })
+                    .into(),
+            );
+        }
         let right_status = iced::widget::Row::with_children(pills)
             .spacing(2.0)
             .align_y(iced::Center)

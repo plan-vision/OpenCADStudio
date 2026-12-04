@@ -70,6 +70,13 @@ pub(crate) fn host_manages_document() -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     { false }
 }
+pub(crate) fn host_controls_enabled() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    { io::host_bridge::host_controls() }
+    #[cfg(not(target_arch = "wasm32"))]
+    { false }
+}
+
 pub mod loader;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mcp;

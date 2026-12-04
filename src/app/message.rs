@@ -1024,6 +1024,8 @@ pub enum Message {
     /// Toggle the Quick Properties floating panel.
     ToggleQuickProperties,
     /// Toggle selection cycling for overlapping objects.
+    HostExit,
+    HostSave,
     ToggleSelectionCycling,
     /// Add an object from the selection-cycling list box to the selection.
     CycleSelect(document::Handle),

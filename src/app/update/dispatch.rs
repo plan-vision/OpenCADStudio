@@ -4710,6 +4710,11 @@ impl OpenCADStudio {
                 self.save_config();
                 Task::none()
             }
+            Message::HostSave | Message::HostExit => {
+                #[cfg(target_arch = "wasm32")]
+                crate::io::host_bridge::request_host_action(matches!(msg, Message::HostSave));
+                Task::none()
+            }
             Message::ToggleSelectionCycling => {
                 self.toggle_selection_cycling(self.selection_cycling <= 0);
                 self.persist_settings_if_changed();

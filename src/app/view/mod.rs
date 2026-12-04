@@ -3806,6 +3806,9 @@ bg={bg_ms:.1}ms n={view_count}"
                         .align_y(iced::Center),
                     );
                 }
+                if !self.show_menu_bar && !self.draws_title_bar() && crate::host_controls_enabled() {
+                    col = col.push(self.ribbon.logo_button(false));
+                }
             } else {
                 col = col.push(
                     self.ribbon.view(
@@ -3837,7 +3840,7 @@ bg={bg_ms:.1}ms n={view_count}"
             }
             let col = col.push(center_stack);
             // STATUSBAR 0 hides the status bar.
-            let col = if self.status_bar_hidden {
+            let col = if self.status_bar_hidden && !crate::host_controls_enabled() {
                 col
             } else {
                 col.push({
@@ -3907,6 +3910,7 @@ bg={bg_ms:.1}ms n={view_count}"
                     self.status_bar.view(
                         &self.snapper,
                         crate::ui::statusbar::StatusBarLayoutState {
+                            host_save: (crate::host_controls_enabled() && !self.read_only && !tab.is_start).then_some(tab.dirty),
                             layouts: layout_names,
                             block_tabs,
                             current_layout: &tab.scene.current_layout,

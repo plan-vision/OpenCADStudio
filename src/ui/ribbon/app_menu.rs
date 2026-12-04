@@ -45,13 +45,24 @@ impl Ribbon {
     /// start of the tab row.
     pub fn logo_button(&self, big: bool) -> Element<'_, Message> {
         if crate::host_manages_document() {
-            return crate::ui::kit::tooltip(
+            let plot = crate::ui::kit::tooltip(
                 button(icons::themed(icons::PRINT, 16.0))
                     .on_press(Message::Command("PLOT".into()))
                     .style(button::subtle),
                 crate::tr!("ribbon-menu", "plot"),
                 crate::ui::kit::TipPosition::Bottom,
             );
+            if crate::host_controls_enabled() {
+                let exit = crate::ui::kit::tooltip(
+                    button(icons::themed(include_bytes!("../../../assets/icons/ui/exit_editor.svg"), 16.0))
+                        .on_press(Message::HostExit)
+                        .style(button::subtle),
+                    crate::t!("Back"),
+                    crate::ui::kit::TipPosition::Bottom,
+                );
+                return iced::widget::row![exit, plot].spacing(2).into();
+            }
+            return plot;
         }
         let open = self.open_dropdown.as_deref() == Some(APP_MENU_ID);
         let (logo, padding, radius) = if big {

@@ -146,6 +146,23 @@ mod web {
         },
     }
 
+    static HOST_CONTROLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    static HOST_PRIMARY: AtomicU64 = AtomicU64::new(u64::MAX);
+
+    pub fn host_controls() -> bool {
+        HOST_CONTROLS.load(Ordering::Relaxed)
+    }
+
+    pub fn host_primary() -> Option<u32> {
+        u32::try_from(HOST_PRIMARY.load(Ordering::Relaxed)).ok()
+    }
+
+    pub fn request_host_action(save: bool) {
+        if host_controls() {
+            post_to_host(if save { "ocs:save-intent" } else { "ocs:exit" }, &[], None);
+        }
+    }
+
     static EMBED_MODE: OnceLock<bool> = OnceLock::new();
     static AUTOMATION_ALLOWED: OnceLock<bool> = OnceLock::new();
     static INSTALLED: OnceLock<()> = OnceLock::new();
@@ -251,6 +268,12 @@ mod web {
                                 );
                                 return;
                             };
+                            HOST_CONTROLS.store(bool_prop(&data, "hostControls").unwrap_or(false), Ordering::Relaxed);
+                            let primary = str_prop(&data, "primary").and_then(|value| {
+                                let hex = value.strip_prefix('#')?;
+                                (hex.len() == 6).then(|| u32::from_str_radix(hex, 16).ok()).flatten()
+                            });
+                            HOST_PRIMARY.store(primary.map(u64::from).unwrap_or(u64::MAX), Ordering::Relaxed);
                             Some(HostCommand::Open {
                                 name,
                                 bytes,
@@ -284,7 +307,7 @@ mod web {
             closure.forget();
 
             let caps = js_sys::Array::new();
-            for cap in ["dwg", "dxf", "readOnly", "save", "saveId", "dirty"] {
+            for cap in ["dwg", "dxf", "readOnly", "save", "saveId", "dirty", "hostControls"] {
                 caps.push(&JsValue::from_str(cap));
             }
             post_to_host(

@@ -333,7 +333,7 @@ impl OpenCADStudio {
                             }
                             if tab.scene.geometry_epoch == p.geometry_epoch
                                 && tab.edit_revision == p.edit_revision
-                                && tab.scene.camera_generation == p.camera_generation
+                                && tab.save_camera_generation() == p.camera_generation
                             {
                                 tab.dirty = false;
                                 tab.scene.note_tables_saved();

@@ -31,8 +31,9 @@ impl OpenCADStudio {
                 // the viewport entity. Syncing the separate main camera here
                 // can overwrite the saved Model/Paper view with a camera that
                 // does not own this change.
+                self.tabs[i].last_floating_viewport_camera_gen = gen;
                 self.tabs[i].dirty = true;
-            } else if self.tabs[i].scene.sync_camera_to_document() {
+            } else if self.tabs[i].scene.sync_camera_to_document() && !crate::host_controls_enabled() {
                 self.tabs[i].dirty = true;
             }
         }

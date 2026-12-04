@@ -366,6 +366,7 @@ pub(super) struct DocumentTab {
     pub(super) active_mleader_style: String,
     /// Last camera_generation value written back to the document.
     pub(super) last_synced_camera_gen: u64,
+    pub(super) last_floating_viewport_camera_gen: u64,
     /// Session set of unloaded reference keys (Task 8b). Owns the set that
     /// `collect_entries` takes as `unloaded`, so CLI and palette agree.
     pub(super) xref_unloaded: crate::io::xref_model::UnloadSet,
@@ -992,6 +993,7 @@ impl DocumentTab {
             active_block_edit: None,
             active_mleader_style: "Standard".to_string(),
             last_synced_camera_gen: 0,
+            last_floating_viewport_camera_gen: 0,
             xref_unloaded: crate::io::xref_model::UnloadSet::default(),
             xref_relative_on_save: rustc_hash::FxHashSet::default(),
             xref_stat_cache: crate::io::xref_model::RefStatCache::default(),
@@ -1045,6 +1047,16 @@ impl DocumentTab {
     /// cleared drawing sees the new generation and drops its result.
     pub(super) fn note_drawing_cleared(&mut self) {
         self.document_generation = self.document_generation.wrapping_add(1);
+    }
+
+    /// An embedded viewer can navigate the main canvas during a save. Only a
+    /// floating viewport changes how a layout will plot.
+    pub(super) fn save_camera_generation(&self) -> u64 {
+        if crate::host_controls_enabled() && self.scene.active_viewport.is_none() {
+            self.last_floating_viewport_camera_gen
+        } else {
+            self.scene.camera_generation
+        }
     }
 
     pub(super) fn tab_display_name(&self) -> String {

@@ -1088,7 +1088,7 @@ impl Ribbon {
             };
             Rectangle {
                 x: b.x + b.width - FIELD_W,
-                y: b.center_y() - height / 2.0,
+                y: b.y - ((height - b.height) / 2.0).ceil(),
                 width: FIELD_W,
                 height,
             }

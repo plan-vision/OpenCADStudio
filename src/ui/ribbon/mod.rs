@@ -1793,7 +1793,7 @@ impl Ribbon {
     fn header_end_controls(&self, dirty: bool) -> Element<'_, Message> {
         let search = self.search_box();
         if crate::host_controls_enabled() {
-            let search = container(search).center_y(self.visible_host_header_height());
+            let search = container(search).padding(Padding { bottom: 1.0, ..Padding::ZERO });
             row![search, self.host_exit_button(dirty)].spacing(HOST_END_GAP).align_y(iced::Bottom).into()
         } else {
             search

@@ -841,7 +841,12 @@ impl Ribbon {
             return None;
         }
         let (logo, _) = self.tab_span.insets();
-        Some(logo + flow + super::TAB_ROW_GAP + BOX_W + super::TAB_BAR_PAD_RIGHT <= self.win_w)
+        let end_width = if crate::host_controls_enabled() {
+            super::HOST_END_GAP + super::app_menu::HOST_BUTTON_W
+        } else {
+            super::TAB_BAR_PAD_RIGHT
+        };
+        Some(logo + flow + super::TAB_ROW_GAP + BOX_W + end_width <= self.win_w)
     }
 
     /// Whether the app's title bar holds its start (logo and toolbar), room
@@ -1600,7 +1605,7 @@ mod tests {
         let _ui = iced_test::simulator::Simulator::with_size(
             iced::Settings::default(),
             (width, 260.0),
-            ribbon.view(None, false, false, false, 0, 0, false, None),
+            ribbon.view(None, false, false, false, false, 0, 0, false, None),
         );
         f32::from_bits(ribbon.tab_bar_h.load(Ordering::Relaxed))
     }
@@ -1637,7 +1642,7 @@ mod tests {
                 let mut ui = iced_test::simulator::Simulator::with_size(
                     iced::Settings::default(),
                     (1400.0, 260.0),
-                    ribbon.view(None, false, false, false, 0, 0, false, None),
+                    ribbon.view(None, false, false, false, false, 0, 0, false, None),
                 );
                 ui.simulate([iced::Event::Window(iced::window::Event::RedrawRequested(
                     Instant::now(),
@@ -1678,6 +1683,7 @@ mod tests {
                     false,
                     false,
                     false,
+                    false,
                     0,
                     0,
                     false,
@@ -1701,7 +1707,7 @@ mod tests {
             let _ui = iced_test::simulator::Simulator::with_size(
                 iced::Settings::default(),
                 (900.0, 260.0),
-                ribbon.view(None, true, false, false, 0, 0, false, None),
+                ribbon.view(None, true, false, false, false, 0, 0, false, None),
             );
             assert!(ribbon.shows_box());
         });

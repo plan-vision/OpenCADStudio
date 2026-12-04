@@ -10,6 +10,7 @@
 //! The text tokens mix the theme's background and text colours:
 //! `mix(bg, fg, t)` per channel, clamped, and are kept readable.
 
+use iced::widget::button;
 use iced::{Color, Theme};
 
 /// `bg` moved towards `fg` by `t` per channel, clamped to the colour range.
@@ -182,6 +183,20 @@ pub fn row_selected(theme: &Theme) -> Color {
 /// Inactive drawing tab.
 pub fn tab_inactive(theme: &Theme) -> Color {
     title_bar(theme)
+}
+
+/// Primary action supplied by the embedding host.
+pub(crate) fn host_primary_button(theme: &Theme, status: button::Status) -> button::Style {
+    if status == button::Status::Disabled {
+        return button::subtle(theme, status);
+    }
+    let mut style = button::primary(theme, status);
+    #[cfg(target_arch = "wasm32")]
+    if let Some(rgb) = crate::io::host_bridge::host_primary() {
+        style.background = Some(Color::from_rgb8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8).into());
+    }
+    style.text_color = Color::WHITE;
+    style
 }
 
 #[cfg(test)]

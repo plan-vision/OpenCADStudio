@@ -639,7 +639,7 @@ mod view_tests {
         let mut ui = Simulator::with_size(
             iced::Settings::default(),
             (WIDTH, 260.0),
-            ribbon.view(menu_row, false, false, false, 0, 0, false, None),
+            ribbon.view(menu_row, false, false, false, false, 0, 0, false, None),
         );
         let first = first_tab(ribbon, &mut ui);
         let last = last_tab(ribbon, &mut ui);
@@ -707,7 +707,7 @@ mod view_tests {
             let mut ui = Simulator::with_size(
                 iced::Settings::default(),
                 (WIDTH, 260.0),
-                left_ribbon.view(None, false, false, false, 0, 0, false, None),
+                left_ribbon.view(None, false, false, false, false, 0, 0, false, None),
             );
             let left = first_tab(&left_ribbon, &mut ui);
             capture(&mut ui, "ribbon-left");
@@ -716,7 +716,7 @@ mod view_tests {
             let mut ui = Simulator::with_size(
                 iced::Settings::default(),
                 (WIDTH, 260.0),
-                centered_ribbon.view(None, false, false, false, 0, 0, false, None),
+                centered_ribbon.view(None, false, false, false, false, 0, 0, false, None),
             );
             let centered = first_tab(&centered_ribbon, &mut ui);
             capture(&mut ui, "ribbon-centered");
@@ -738,7 +738,7 @@ mod view_tests {
             let mut ui = Simulator::with_size(
                 iced::Settings::default(),
                 (WIDTH, 260.0),
-                ribbon.view(None, false, false, false, 0, 0, false, None),
+                ribbon.view(None, false, false, false, false, 0, 0, false, None),
             );
             let tab = first_tab(&ribbon, &mut ui);
             ui.point_at(Point::new(tab.center_x(), tab.center_y()));

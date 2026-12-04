@@ -246,6 +246,7 @@ const TITLE_START_ID: &str = "ribbon_title_bar_start";
 /// The Quick Access Toolbar in the app's title bar, to measure its width.
 const TITLE_QAT_ID: &str = "ribbon_title_bar_qat";
 /// The gap between the tab row's blocks, and the tab row's right padding.
+const HOST_END_GAP: f32 = 4.0;
 const TAB_ROW_GAP: f32 = 6.0;
 const TAB_BAR_PAD_RIGHT: f32 = 6.0;
 
@@ -1495,6 +1496,7 @@ impl Ribbon {
         closed: bool,
         is_paper: bool,
         is_start: bool,
+        dirty: bool,
         undo_count: usize,
         redo_count: usize,
         show_block_palette: bool,
@@ -1659,12 +1661,14 @@ impl Ribbon {
         let own_ends = menu_row.is_none() && !self.in_title_bar;
         self.search_in_tab_row.store(own_ends, Ordering::Relaxed);
         self.narrow_shown.store(self.narrow(), Ordering::Relaxed);
-        let mut tab_row = row![].spacing(TAB_ROW_GAP).align_y(iced::Center);
+        let host = crate::host_controls_enabled();
+        let right_pad = if own_ends && host { 0.0 } else { TAB_BAR_PAD_RIGHT };
+        let mut tab_row = row![].spacing(TAB_ROW_GAP).align_y(if host { iced::Bottom } else { iced::alignment::Vertical::Center });
         if own_ends {
             // As far from the window's edge as the large logo's artwork; the
             // button's 1 px border sits inside that.
             let logo = container(self.logo_button(false)).padding(Padding {
-                left: app_menu::LOGO_PAD - 1.0,
+                left: if host { 0.0 } else { app_menu::LOGO_PAD - 1.0 },
                 ..Padding::ZERO
             });
             tab_row = tab_row.push(
@@ -1688,8 +1692,8 @@ impl Ribbon {
         // Without the menu row the search box ends the tab row.
         if own_ends {
             tab_row = tab_row.push(
-                PosReport::new(TAB_ROW_SEARCH_ID, self.header_end_controls())
-                    .report_width(span.after(), TAB_ROW_GAP + TAB_BAR_PAD_RIGHT),
+                PosReport::new(TAB_ROW_SEARCH_ID, self.header_end_controls(dirty))
+                    .report_width(span.after(), TAB_ROW_GAP + right_pad),
             );
         }
 
@@ -1699,7 +1703,7 @@ impl Ribbon {
                 ..Default::default()
             })
             .padding(Padding {
-                right: TAB_BAR_PAD_RIGHT,
+                right: right_pad,
                 ..Padding::ZERO
             })
             .width(Length::Fill);
@@ -1739,7 +1743,7 @@ impl Ribbon {
                     }),
                 )
                 .report_width(span.before(), 0.0),
-                column![self.with_search_box(menu_row), tab_bar].width(Fill),
+                column![self.with_search_box(menu_row, dirty), tab_bar].width(Fill),
             ]
             .into(),
             None => tab_bar.into(),
@@ -1779,24 +1783,24 @@ impl Ribbon {
         )))
     }
 
-    fn header_end_controls(&self) -> Element<'_, Message> {
+    fn header_end_controls(&self, dirty: bool) -> Element<'_, Message> {
         let search = self.search_box();
         if crate::host_controls_enabled() {
-            row![search, self.host_exit_button()].spacing(4).align_y(iced::Center).into()
+            row![search, self.host_exit_button(dirty)].spacing(HOST_END_GAP).align_y(iced::Bottom).into()
         } else {
             search
         }
     }
 
     /// The menu row with the search box at its right end.
-    pub fn with_search_box<'a>(&'a self, menu_row: Element<'a, Message>) -> Element<'a, Message> {
+    pub fn with_search_box<'a>(&'a self, menu_row: Element<'a, Message>, dirty: bool) -> Element<'a, Message> {
         // The box sits in the menu row now, also when the app shows that row
         // without the ribbon's own view.
         self.search_in_tab_row.store(false, Ordering::Relaxed);
         container(
             row![
                 container(menu_row).width(Fill),
-                container(self.header_end_controls()).padding([0, 6]),
+                container(self.header_end_controls(dirty)).padding(Padding { left: 6.0, right: if crate::host_controls_enabled() { 0.0 } else { 6.0 }, ..Padding::ZERO }),
             ]
             .align_y(iced::Center),
         )
@@ -1919,7 +1923,7 @@ impl Ribbon {
     pub fn title_bar_search(&self) -> Element<'_, Message> {
         self.search_in_tab_row.store(false, Ordering::Relaxed);
         self.narrow_shown.store(self.narrow(), Ordering::Relaxed);
-        let search = PosReport::new(TAB_ROW_SEARCH_ID, self.header_end_controls());
+        let search = PosReport::new(TAB_ROW_SEARCH_ID, self.header_end_controls(false));
         wheel::WheelTabs::new(search, false)
             .refit_when(|| self.search_fit_stale() || self.title_room_stale())
             .into()
@@ -3497,7 +3501,7 @@ mod tests {
             ribbon.set_collapse_mode(mode);
             ribbon.collapsed_open =
                 (mode == CollapseMode::Collapsed).then(|| first_panel.to_string());
-            let view = ribbon.view(None, false, false, false, 0, 0, false, None);
+            let view = ribbon.view(None, false, false, false, false, 0, 0, false, None);
             std::hint::black_box(view);
         }
     }
@@ -3521,7 +3525,7 @@ mod tests {
             layout.minimize = minimize;
             ribbon.set_layout(layout.clone());
             for closed in [false, true] {
-                let view = ribbon.view(None, closed, false, false, 3, 1, false, None);
+                let view = ribbon.view(None, closed, false, false, false, 3, 1, false, None);
                 std::hint::black_box(view);
             }
         }
@@ -3567,11 +3571,12 @@ mod tests {
                 // The Start tab's three menus fit where all twelve do not.
                 assert!(ribbon.menus_fit_title_bar(closed, true));
                 std::hint::black_box(ribbon.title_bar_search());
-                std::hint::black_box(ribbon.view(None, closed, false, false, 3, 1, false, None));
+                std::hint::black_box(ribbon.view(None, closed, false, false, false, 3, 1, false, None));
                 let menu_row = iced::widget::text("File").into();
                 std::hint::black_box(ribbon.view(
                     Some(menu_row),
                     closed,
+                    false,
                     false,
                     false,
                     3,

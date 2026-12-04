@@ -734,18 +734,7 @@ impl StatusBar {
                     .on_press_maybe(dirty.then_some(Message::HostSave))
                     .height(24)
                     .padding([2, 9])
-                    .style(|theme, status| {
-                        if status == button::Status::Disabled {
-                            return button::subtle(theme, status);
-                        }
-                        let mut style = button::primary(theme, status);
-                        #[cfg(target_arch = "wasm32")]
-                        if let Some(rgb) = crate::io::host_bridge::host_primary() {
-                            style.background = Some(Color::from_rgb8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8).into());
-                        }
-                        style.text_color = Color::WHITE;
-                        style
-                    })
+                    .style(crate::ui::style::chrome::host_primary_button)
                     .into(),
             );
         }

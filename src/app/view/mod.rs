@@ -3796,9 +3796,10 @@ bg={bg_ms:.1}ms n={view_count}"
                             .then(|| crate::ui::menu_bar::view(self.menu_context())),
                         self.ribbon_closed,
                         is_paper,
-                        self.tabs[self.active_tab].is_start,
-                        self.tabs[self.active_tab].history.undo_stack.len(),
-                        self.tabs[self.active_tab].history.redo_stack.len(),
+                        tab.is_start,
+                        tab.dirty,
+                        tab.history.undo_stack.len(),
+                        tab.history.redo_stack.len(),
                         self.show_block_palette,
                         self.block_visibility_context(),
                     ),
@@ -3815,7 +3816,7 @@ bg={bg_ms:.1}ms n={view_count}"
                         row![
                             container(self.ribbon.logo_button(false)).padding([0, 6]),
                             self.ribbon
-                                .with_search_box(crate::ui::menu_bar::view(self.menu_context())),
+                                .with_search_box(crate::ui::menu_bar::view(self.menu_context()), tab.dirty),
                         ]
                         .align_y(iced::Center),
                     );

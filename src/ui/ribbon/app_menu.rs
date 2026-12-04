@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use iced::widget::button;
+use iced::widget::{button, container};
 use iced::{Background, Border, Color, Element, Padding, Theme};
 
 use super::{minimize::MINIMIZE_MENU_ID, Ribbon};
@@ -30,6 +30,22 @@ pub fn works_without_drawing(id: &str) -> bool {
     id == APP_MENU_ID || id == MINIMIZE_MENU_ID
 }
 
+pub(super) const HOST_BUTTON_W: f32 = 36.0;
+
+fn host_button(icon: &'static [u8], action: Message, primary: bool) -> iced::widget::Button<'static, Message> {
+    let image = if primary {
+        icons::tinted(icon, 16.0, |_| Color::WHITE)
+    } else {
+        icons::themed(icon, 16.0)
+    };
+    button(container(image).center(iced::Fill))
+        .width(HOST_BUTTON_W)
+        .height(super::TAB_H)
+        .padding(0)
+        .on_press(action)
+        .style(if primary { chrome::host_primary_button } else { button::subtle })
+}
+
 impl Ribbon {
     /// Close the application menu; whether it was open.
     pub fn close_app_menu(&mut self) -> bool {
@@ -46,9 +62,7 @@ impl Ribbon {
     pub fn logo_button(&self, big: bool) -> Element<'_, Message> {
         if crate::host_manages_document() {
             return crate::ui::kit::tooltip(
-                button(icons::themed(icons::PRINT, 16.0))
-                    .on_press(Message::Command("PLOT".into()))
-                    .style(button::subtle),
+                host_button(icons::PRINT, Message::Command("PLOT".into()), false),
                 crate::tr!("ribbon-menu", "plot"),
                 crate::ui::kit::TipPosition::Bottom,
             );
@@ -93,11 +107,9 @@ impl Ribbon {
         PosReport::new(APP_MENU_ID, logo).into()
     }
 
-    pub fn host_exit_button(&self) -> Element<'_, Message> {
+    pub fn host_exit_button(&self, dirty: bool) -> Element<'_, Message> {
         crate::ui::kit::tooltip(
-            button(icons::themed(include_bytes!("../../../assets/icons/ui/exit_editor.svg"), 16.0))
-                .on_press(Message::HostExit)
-                .style(button::subtle),
+            host_button(include_bytes!("../../../assets/icons/ui/exit_editor.svg"), Message::HostExit, !dirty),
             crate::t!("Back"),
             crate::ui::kit::TipPosition::Bottom,
         )

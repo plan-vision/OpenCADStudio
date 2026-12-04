@@ -32,20 +32,6 @@ pub fn works_without_drawing(id: &str) -> bool {
 
 pub(super) const HOST_BUTTON_W: f32 = 36.0;
 
-fn host_button(icon: &'static [u8], action: Message, primary: bool) -> iced::widget::Button<'static, Message> {
-    let image = if primary {
-        icons::tinted(icon, 16.0, |_| Color::WHITE)
-    } else {
-        icons::themed(icon, 16.0)
-    };
-    button(container(image).center(iced::Fill))
-        .width(HOST_BUTTON_W)
-        .height(super::TAB_H)
-        .padding(0)
-        .on_press(action)
-        .style(if primary { chrome::host_primary_button } else { button::subtle })
-}
-
 impl Ribbon {
     /// Close the application menu; whether it was open.
     pub fn close_app_menu(&mut self) -> bool {
@@ -60,13 +46,6 @@ impl Ribbon {
     /// menu row and the tab row, else compact (its letters only) at the
     /// start of the tab row.
     pub fn logo_button(&self, big: bool) -> Element<'_, Message> {
-        if crate::host_manages_document() {
-            return crate::ui::kit::tooltip(
-                host_button(icons::PRINT, Message::Command("PLOT".into()), false),
-                crate::tr!("ribbon-menu", "plot"),
-                crate::ui::kit::TipPosition::Bottom,
-            );
-        }
         let open = self.open_dropdown.as_deref() == Some(APP_MENU_ID);
         let (logo, padding, radius) = if big {
             (icons::logo(false, LOGO, LOGO), Padding::new(LOGO_PAD), 0.0)
@@ -108,9 +87,20 @@ impl Ribbon {
     }
 
     pub fn host_exit_button(&self, dirty: bool) -> Element<'_, Message> {
+        let icon = include_bytes!("../../../assets/icons/ui/exit_editor.svg");
+        let image = if dirty {
+            icons::themed(icon, 16.0)
+        } else {
+            icons::tinted(icon, 16.0, |_| Color::WHITE)
+        };
+        let exit = button(container(image).center(iced::Fill))
+            .width(HOST_BUTTON_W)
+            .height(self.tab_row_h())
+            .padding(0)
+            .on_press(Message::HostExit)
+            .style(if dirty { button::subtle } else { chrome::host_primary_button });
         crate::ui::kit::tooltip(
-            host_button(include_bytes!("../../../assets/icons/ui/exit_editor.svg"), Message::HostExit, !dirty)
-                .height(self.tab_row_h()),
+            exit,
             crate::t!("Back"),
             crate::ui::kit::TipPosition::Bottom,
         )

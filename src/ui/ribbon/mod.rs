@@ -1654,7 +1654,8 @@ impl Ribbon {
             span.after()
                 .store(TAB_BAR_PAD_RIGHT.to_bits(), Ordering::Relaxed);
         }
-        if self.in_title_bar {
+        let show_logo = !crate::host_manages_document();
+        if self.in_title_bar || !show_logo {
             span.before().store(0f32.to_bits(), Ordering::Relaxed);
         }
         // In the title bar the logo and the search box are not the tab row's.
@@ -1664,11 +1665,11 @@ impl Ribbon {
         let host = crate::host_controls_enabled();
         let right_pad = if own_ends && host { 0.0 } else { TAB_BAR_PAD_RIGHT };
         let mut tab_row = row![].spacing(TAB_ROW_GAP).align_y(if host { iced::Bottom } else { iced::alignment::Vertical::Center });
-        if own_ends {
+        if own_ends && show_logo {
             // As far from the window's edge as the large logo's artwork; the
             // button's 1 px border sits inside that.
             let logo = container(self.logo_button(false)).padding(Padding {
-                left: if host { 0.0 } else { app_menu::LOGO_PAD - 1.0 },
+                left: app_menu::LOGO_PAD - 1.0,
                 ..Padding::ZERO
             });
             tab_row = tab_row.push(
@@ -1734,6 +1735,7 @@ impl Ribbon {
             .into(),
             // Closed, the tab row has nothing left to show.
             None if self.in_title_bar && closed => Space::new().into(),
+            Some(menu_row) if !show_logo => column![self.with_search_box(menu_row, dirty), tab_bar].into(),
             Some(menu_row) => row![
                 PosReport::new(
                     TAB_ROW_LOGO_ID,
@@ -1838,8 +1840,10 @@ impl Ribbon {
         redo_count: usize,
         menus: Option<Element<'a, Message>>,
     ) -> Element<'a, Message> {
-        let logo = PosReport::new(TAB_ROW_LOGO_ID, self.logo_button(false));
-        let mut own = row![logo].spacing(TAB_ROW_GAP).align_y(iced::Center);
+        let mut own = row![].spacing(TAB_ROW_GAP).align_y(iced::Center);
+        if !crate::host_manages_document() {
+            own = own.push(PosReport::new(TAB_ROW_LOGO_ID, self.logo_button(false)));
+        }
         if self.qat_placement(closed) == Some(QatPosition::TitleBar) {
             own = own.push(
                 PosReport::new(TITLE_QAT_ID, self.qat_row(is_start, undo_count, redo_count))
@@ -1888,8 +1892,8 @@ impl Ribbon {
         } else {
             0.0
         };
-        let start =
-            app_menu::COMPACT_W + TAB_ROW_GAP + qat + crate::ui::menu_bar::menus_width(is_start);
+        let logo = if crate::host_manages_document() { 0.0 } else { app_menu::COMPACT_W + TAB_ROW_GAP };
+        let start = logo + qat + crate::ui::menu_bar::menus_width(is_start);
         crate::ui::title_bar::name_room(self.win_w, start, search::MAGNIFIER_W)
             >= metrics::TITLE_NAME_MIN
     }

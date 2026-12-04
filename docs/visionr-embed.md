@@ -1,6 +1,6 @@
 # Embedded web build
 
-Plan-Vision, 2026-12-04. In embedded mode the host opens the drawing and requests saves through the upstream iframe API. The printer button opens Plot. Standalone sessions use the upstream file controls.
+Plan-Vision, 2026-12-04. In embedded mode the host opens the drawing and requests saves through the upstream iframe API. Standalone sessions use the upstream file controls.
 
 Hosts can request editor controls when the ready capabilities include `hostControls`. Send `hostControls: true` on `ocs:open`, optionally with a six-digit CSS hex color in `primary`. The ribbon emits `ocs:exit`. The status bar emits `ocs:save-intent` for modified, writable drawings. The host chooses how to leave and when to send the existing `ocs:request-save` message.
 

@@ -109,7 +109,8 @@ impl Ribbon {
 
     pub fn host_exit_button(&self, dirty: bool) -> Element<'_, Message> {
         crate::ui::kit::tooltip(
-            host_button(include_bytes!("../../../assets/icons/ui/exit_editor.svg"), Message::HostExit, !dirty),
+            host_button(include_bytes!("../../../assets/icons/ui/exit_editor.svg"), Message::HostExit, !dirty)
+                .height(self.tab_row_h()),
             crate::t!("Back"),
             crate::ui::kit::TipPosition::Bottom,
         )

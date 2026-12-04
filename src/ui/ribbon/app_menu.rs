@@ -88,10 +88,11 @@ impl Ribbon {
 
     pub fn host_exit_button(&self, dirty: bool) -> Element<'_, Message> {
         let icon = include_bytes!("../../../assets/icons/ui/exit_editor.svg");
+        let size = 22.0;
         let image = if dirty {
-            icons::themed(icon, 16.0)
+            icons::themed(icon, size)
         } else {
-            icons::tinted(icon, 16.0, |_| Color::WHITE)
+            icons::tinted(icon, size, |_| Color::WHITE)
         };
         // The host clips the first 3 px of the embedded ribbon.
         let row_height = self.tab_row_h();

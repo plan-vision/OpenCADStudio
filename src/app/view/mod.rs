@@ -3789,7 +3789,21 @@ bg={bg_ms:.1}ms n={view_count}"
                     self.title_bar_pressed,
                 ));
             }
-            if self.clean_screen {
+            if !self.clean_screen {
+                col = col.push(
+                    self.ribbon.view(
+                        (self.show_menu_bar && !menus_in_title)
+                            .then(|| crate::ui::menu_bar::view(self.menu_context())),
+                        self.ribbon_closed,
+                        is_paper,
+                        self.tabs[self.active_tab].is_start,
+                        self.tabs[self.active_tab].history.undo_stack.len(),
+                        self.tabs[self.active_tab].history.redo_stack.len(),
+                        self.show_block_palette,
+                        self.block_visibility_context(),
+                    ),
+                );
+            } else if !crate::host_controls_enabled() {
                 // Clean screen keeps the menu row, led by the compact logo;
                 // under the app's title bar, which holds both, it is alone.
                 if menus_in_title {
@@ -3806,23 +3820,6 @@ bg={bg_ms:.1}ms n={view_count}"
                         .align_y(iced::Center),
                     );
                 }
-                if !self.show_menu_bar && !self.draws_title_bar() && crate::host_controls_enabled() {
-                    col = col.push(row![self.ribbon.logo_button(false), Space::new().width(iced::Fill), self.ribbon.host_exit_button()].align_y(iced::Center));
-                }
-            } else {
-                col = col.push(
-                    self.ribbon.view(
-                        (self.show_menu_bar && !menus_in_title)
-                            .then(|| crate::ui::menu_bar::view(self.menu_context())),
-                        self.ribbon_closed,
-                        is_paper,
-                        self.tabs[self.active_tab].is_start,
-                        self.tabs[self.active_tab].history.undo_stack.len(),
-                        self.tabs[self.active_tab].history.redo_stack.len(),
-                        self.show_block_palette,
-                        self.block_visibility_context(),
-                    ),
-                );
             }
             // Split the `chrome` bucket so live `view-detail` traces show
             // ribbon vs status-bar construction separately (both gated on

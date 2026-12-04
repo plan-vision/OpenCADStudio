@@ -1428,7 +1428,7 @@ impl CommandLine {
                 let mcp_color = mcp_color(theme);
                 let mut style = button::subtle(theme, status);
                 style.background = Some(Background::Color(mcp_color));
-                style.text_color = Color::from_rgb(0.08, 0.08, 0.10);
+                style.text_color = if crate::host_manages_document() { Color::WHITE } else { Color::from_rgb(0.08, 0.08, 0.10) };
                 style.border.color = mcp_color;
                 style.border.width = km::line();
                 style

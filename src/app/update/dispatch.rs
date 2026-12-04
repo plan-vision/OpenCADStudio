@@ -23,6 +23,15 @@ use crate::app::update::qselect::QSelectMsg;
 
 impl OpenCADStudio {
     pub(in crate::app) fn update_inner(&mut self, msg: Message) -> Task<Message> {
+        #[cfg(target_arch = "wasm32")]
+        if crate::host_manages_document() && matches!(&msg,
+            Message::TabNew | Message::StartTemplates(_) | Message::NewFromTemplate(_) |
+            Message::OpenFile | Message::OpenRecent(_) | Message::FileDropped(_) | Message::WebFileDropped(..) |
+            Message::SaveFile | Message::SaveAs | Message::DocTabSaveAll | Message::TabClose(_) |
+            Message::DocTabCloseAll | Message::DocTabCloseOthers(_)
+        ) {
+            return Task::none();
+        }
         match msg {
             Message::SpaceMouseWake => self.on_spacemouse_wake(),
             Message::TrackpadPinch(magnification) => self.on_pinch_zoom(magnification),
@@ -789,46 +798,7 @@ impl OpenCADStudio {
 
             #[cfg(target_arch = "wasm32")]
             Message::WebFileDropped(name, bytes, restore_key, cache_recent) => {
-                // Bytes are already in hand (no picker round-trip), so this is
-                // `on_open_file`'s web branch with the real name and size on
-                // the overlay from the start. An open already in flight must
-                // not be clobbered (its bytes are gone once dequeued), so the
-                // entry goes back to the queue for the next poll tick.
-                if self.opening.is_some() {
-                    // A full queue rejects the bytes here; io-side console
-                    // warning only (the drop path has no user-facing
-                    // surface for rejections by design — see QUEUE_CAP).
-                    let _ = match restore_key {
-                        Some(key) => crate::io::web_drop::enqueue_restore(name, bytes, key),
-                        None if cache_recent => crate::io::web_drop::enqueue_open(name, bytes),
-                        None => crate::io::web_drop::enqueue_open_uncached(name, bytes),
-                    };
-                    return Task::none();
-                }
-                let state = std::sync::Arc::new(crate::io::OpenProgressState::new(
-                    crate::app::OPEN_PHASE_READING,
-                ));
-                let open_id = self.next_open_id();
-                // Identity, not display name: only this exact open may delete
-                // the snapshot the restore came from.
-                if let Some(key) = restore_key {
-                    self.web_autosave_consumed = Some((key, open_id));
-                }
-                self.opening = Some(crate::app::OpenProgress {
-                    id: open_id,
-                    name: name.clone(),
-                    source_path: Some(std::path::PathBuf::from(&name)),
-                    size_bytes: bytes.len() as u64,
-                    state: state.clone(),
-                    started: Instant::now(),
-                    recovery_error: None,
-                    recovery_read_stats: None,
-                    recovery_bytes: None,
-                });
-                Task::perform(
-                    crate::loader::open_dropped(name, bytes, state, cache_recent),
-                    move |outcome| Message::WebFileOpened(open_id, outcome),
-                )
+                self.open_web_bytes(name, bytes, restore_key, cache_recent)
             }
 
             #[cfg(target_arch = "wasm32")]

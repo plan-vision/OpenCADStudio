@@ -44,6 +44,15 @@ impl Ribbon {
     /// menu row and the tab row, else compact (its letters only) at the
     /// start of the tab row.
     pub fn logo_button(&self, big: bool) -> Element<'_, Message> {
+        if crate::host_manages_document() {
+            return crate::ui::kit::tooltip(
+                button(icons::themed(icons::PRINT, 16.0))
+                    .on_press(Message::Command("PLOT".into()))
+                    .style(button::subtle),
+                crate::tr!("ribbon-menu", "plot").into_owned(),
+                crate::ui::kit::TipPosition::Bottom,
+            );
+        }
         let open = self.open_dropdown.as_deref() == Some(APP_MENU_ID);
         let (logo, padding, radius) = if big {
             (icons::logo(false, LOGO, LOGO), Padding::new(LOGO_PAD), 0.0)

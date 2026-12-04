@@ -34,6 +34,18 @@ use crate::ui::wrap_bar::WrapBar;
 /// `status_menu::menu_bar`).
 pub const ROW_HEIGHT: f32 = 30.0;
 
+fn host_light(theme: &Theme) -> bool {
+    crate::host_manages_document() && !crate::ui::style::chrome::is_dark(theme)
+}
+
+fn selected_fill(theme: &Theme) -> Color {
+    if host_light(theme) { Color::from_rgb8(238, 238, 238) } else { theme.palette().primary.weak.color }
+}
+
+fn selected_text(theme: &Theme) -> Color {
+    if host_light(theme) { Color::from_rgb8(33, 33, 33) } else { theme.palette().primary.weak.text }
+}
+
 const ST_ANNO_VISIBILITY: &[u8] = include_bytes!("../../../assets/icons/scale_list.svg");
 const ST_ANNO_AUTO_ADD: &[u8] = include_bytes!("../../../assets/icons/add_scale.svg");
 const ST_VP_SCALE_SYNC: &[u8] = include_bytes!("../../../assets/icons/sync.svg");
@@ -923,8 +935,8 @@ fn toggle_pill(icon: &'static [u8], active: bool, msg: Message) -> Element<'stat
             let mut style = button::subtle(theme, status);
             if active {
                 let palette = theme.palette();
-                style.background = Some(Background::Color(palette.primary.weak.color));
-                style.text_color = palette.primary.weak.text;
+                style.background = Some(Background::Color(selected_fill(theme)));
+                style.text_color = selected_text(theme);
                 style.border.color = match status {
                     button::Status::Hovered => palette.primary.strong.color,
                     _ => palette.primary.base.color,
@@ -956,7 +968,7 @@ fn split_pill<'a>(
             let palette = theme.palette();
             container::Style {
                 background: Some(Background::Color(if active {
-                    palette.primary.weak.color
+                    selected_fill(theme)
                 } else {
                     palette.background.weakest.color
                 })),
@@ -1012,7 +1024,7 @@ fn polar_pill<'a>(
                 let palette = theme.palette();
                 text::Style {
                     color: Some(if active {
-                        palette.primary.weak.text
+                        selected_text(theme)
                     } else {
                         crate::ui::style::readable::muted_text(theme)
                     }),
@@ -1075,7 +1087,7 @@ fn quad_pill<'a>(
         let palette = theme.palette();
         text::Style {
             color: Some(if on {
-                palette.primary.weak.text
+                selected_text(theme)
             } else {
                 crate::ui::style::readable::muted_text(theme)
             }),
@@ -1187,12 +1199,12 @@ fn space_tab<'a>(
         let text_color = if !enabled {
             palette.background.base.text.scale_alpha(0.42)
         } else if is_active {
-            palette.primary.weak.text
+            selected_text(theme)
         } else {
             crate::ui::style::readable::muted_text(theme)
         };
         container::Style {
-            background: is_active.then_some(Background::Color(palette.primary.weak.color)),
+            background: is_active.then_some(Background::Color(selected_fill(theme))),
             border: Border {
                 color: if is_active {
                     palette.primary.base.color
@@ -1293,9 +1305,9 @@ fn space_mode_btn(current_layout: &str, in_mspace: bool) -> Element<'static, Mes
                 let palette = theme.palette();
                 style.background = Some(Background::Color(match status {
                     button::Status::Hovered if clickable => palette.primary.base.color,
-                    _ => palette.primary.weak.color,
+                    _ => selected_fill(theme),
                 }));
-                style.text_color = palette.primary.weak.text;
+                style.text_color = selected_text(theme);
                 style.border.color = palette.primary.base.color;
                 style.border.width = 1.0;
             }
@@ -1340,8 +1352,8 @@ fn busy_pill(label: impl Into<String>) -> Element<'static, Message> {
         .style(|theme: &Theme| {
             let palette = theme.palette();
             container::Style {
-                background: Some(Background::Color(palette.primary.weak.color)),
-                text_color: Some(palette.primary.weak.text),
+                background: Some(Background::Color(selected_fill(theme))),
+                text_color: Some(selected_text(theme)),
                 border: Border {
                     color: palette.primary.base.color,
                     width: 1.0,
@@ -1359,7 +1371,11 @@ fn busy_pill(label: impl Into<String>) -> Element<'static, Message> {
 fn warning_pill(label: impl Into<String>, msg: Message) -> Element<'static, Message> {
     button(text(label.into()).size(12))
         .on_press(msg)
-        .style(button::warning)
+        .style(|theme, status| {
+            let mut style = button::warning(theme, status);
+            if host_light(theme) { style.text_color = Color::WHITE; }
+            style
+        })
         .padding([4, 8])
         .into()
 }

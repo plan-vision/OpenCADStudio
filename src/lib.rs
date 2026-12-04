@@ -62,6 +62,14 @@ pub use ocs_base::icon_assets;
 pub use ocs_io::ifc_plan;
 pub(crate) mod input;
 pub use ocs_io::io;
+
+/// Embedded documents are opened and saved by their host.
+pub(crate) fn host_manages_document() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    { io::host_bridge::is_embed_mode() }
+    #[cfg(not(target_arch = "wasm32"))]
+    { false }
+}
 pub mod loader;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mcp;

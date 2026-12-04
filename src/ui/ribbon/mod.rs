@@ -2129,6 +2129,7 @@ impl Ribbon {
         drawings: &[(usize, String, bool)],
     ) -> Option<Element<'_, Message>> {
         let open_id = self.open_dropdown.as_deref()?;
+        if open_id == APP_MENU_ID && crate::host_manages_document() { return None; }
         if open_id == APP_MENU_ID {
             return Some(self.app_menu(recent_files, win));
         }

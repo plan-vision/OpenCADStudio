@@ -35,6 +35,12 @@ impl OpenCADStudio {
     }
 
     pub(super) fn dispatch_fileops(&mut self, cmd: &str, i: usize) -> Option<Task<Message>> {
+        if crate::host_manages_document() && matches!(cmd.split_whitespace().next(), Some(
+            "NEW" | "QNEW" | "OPEN" | "SAVE" | "QSAVE" | "SAVEAS" | "SAVEALL" |
+            "DXFOUT" | "CLOSE" | "CLOSEALL" | "EXIT" | "QUIT"
+        )) {
+            return Some(Task::none());
+        }
         match cmd {
             // QNEW starts from the default template (Options > Files); NEW
             // asks which template to start from (#1635).

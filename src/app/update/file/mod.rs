@@ -192,6 +192,50 @@ mod plot_owner_aci_tests;
 
 impl OpenCADStudio {
     #[cfg(target_arch = "wasm32")]
+    pub(super) fn open_web_bytes(&mut self, name: String, bytes: Vec<u8>, restore_key: Option<String>, cache_recent: bool) -> Task<Message> {
+        // Bytes are already in hand (no picker round-trip), so this is
+        // `on_open_file`'s web branch with the real name and size on
+        // the overlay from the start. An open already in flight must
+        // not be clobbered (its bytes are gone once dequeued), so the
+        // entry goes back to the queue for the next poll tick.
+        if self.opening.is_some() {
+            // A full queue rejects the bytes here; io-side console
+            // warning only (the drop path has no user-facing
+            // surface for rejections by design — see QUEUE_CAP).
+            let _ = match restore_key {
+                Some(key) => crate::io::web_drop::enqueue_restore(name, bytes, key),
+                None if cache_recent => crate::io::web_drop::enqueue_open(name, bytes),
+                None => crate::io::web_drop::enqueue_open_uncached(name, bytes),
+            };
+            return Task::none();
+        }
+        let state = std::sync::Arc::new(crate::io::OpenProgressState::new(
+            crate::app::OPEN_PHASE_READING,
+        ));
+        let open_id = self.next_open_id();
+        // Identity, not display name: only this exact open may delete
+        // the snapshot the restore came from.
+        if let Some(key) = restore_key {
+            self.web_autosave_consumed = Some((key, open_id));
+        }
+        self.opening = Some(crate::app::OpenProgress {
+            id: open_id,
+            name: name.clone(),
+            source_path: Some(std::path::PathBuf::from(&name)),
+            size_bytes: bytes.len() as u64,
+            state: state.clone(),
+            started: Instant::now(),
+            recovery_error: None,
+            recovery_read_stats: None,
+            recovery_bytes: None,
+        });
+        Task::perform(
+            crate::loader::open_dropped(name, bytes, state, cache_recent),
+            move |outcome| Message::WebFileOpened(open_id, outcome),
+        )
+    }
+
+    #[cfg(target_arch = "wasm32")]
     pub(super) fn poll_embed_bridge(&mut self) -> Task<Message> {
         use crate::io::host_bridge::{self, HostCommand};
 
@@ -231,7 +275,7 @@ impl OpenCADStudio {
                 host_bridge::clear_pending_saves();
                 self.read_only = read_only;
                 self.active_modal = None;
-                self.update(Message::WebFileDropped(name, bytes, None, !read_only))
+                self.open_web_bytes(name, bytes, None, false)
             }
             HostCommand::RequestSave { format } => {
                 if self.read_only {

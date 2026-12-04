@@ -1046,7 +1046,7 @@ impl OpenCADStudio {
     /// Whether the drawing-tab bar sits over the drawing, between the
     /// docks, rather than across the window above them.
     pub(crate) fn doc_tabs_in_center(&self) -> bool {
-        self.show_file_tabs && !self.file_tabs_above_docks
+        !crate::host_manages_document() && self.show_file_tabs && !self.file_tabs_above_docks
     }
 
     /// The open pallets of group `gi` on `side`, top → bottom. Closed

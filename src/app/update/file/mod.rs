@@ -192,7 +192,7 @@ mod plot_owner_aci_tests;
 
 impl OpenCADStudio {
     #[cfg(target_arch = "wasm32")]
-    pub(super) fn open_web_bytes(&mut self, name: String, bytes: Vec<u8>, restore_key: Option<String>, cache_recent: bool) -> Task<Message> {
+    pub(super) fn open_dropped_bytes(&mut self, name: String, bytes: Vec<u8>, restore_key: Option<String>, cache_recent: bool) -> Task<Message> {
         // Bytes are already in hand (no picker round-trip), so this is
         // `on_open_file`'s web branch with the real name and size on
         // the overlay from the start. An open already in flight must
@@ -275,7 +275,7 @@ impl OpenCADStudio {
                 host_bridge::clear_pending_saves();
                 self.read_only = read_only;
                 self.active_modal = None;
-                self.open_web_bytes(name, bytes, None, false)
+                self.open_dropped_bytes(name, bytes, None, false)
             }
             HostCommand::RequestSave { format } => {
                 if self.read_only {

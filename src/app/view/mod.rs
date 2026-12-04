@@ -1048,6 +1048,8 @@ impl OpenCADStudio {
                 ..container::Style::default()
             })
             .into()
+        } else if tab.is_start && crate::host_manages_document() {
+            iced::widget::Space::new().width(Fill).height(Fill).into()
         } else if tab.is_start {
             let page = start_page_view(
                 &self.patrons,
@@ -3824,7 +3826,7 @@ bg={bg_ms:.1}ms n={view_count}"
             // PERF; zero cost otherwise).
             mark("ribbon");
             // The ribbon's own 1 px bottom line runs across the docks too.
-            if self.show_file_tabs && self.file_tabs_above_docks {
+            if !crate::host_manages_document() && self.show_file_tabs && self.file_tabs_above_docks {
                 col = col.push(doc_tab_bar(
                     &self.tabs,
                     self.active_tab,

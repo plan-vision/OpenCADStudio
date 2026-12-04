@@ -49,7 +49,7 @@ impl Ribbon {
                 button(icons::themed(icons::PRINT, 16.0))
                     .on_press(Message::Command("PLOT".into()))
                     .style(button::subtle),
-                crate::tr!("ribbon-menu", "plot").into_owned(),
+                crate::tr!("ribbon-menu", "plot"),
                 crate::ui::kit::TipPosition::Bottom,
             );
         }

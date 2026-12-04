@@ -1802,7 +1802,7 @@ impl Ribbon {
     /// `closed` ribbon (RIBBONCLOSE, or a clean screen) keeps it in the
     /// title bar, whatever the chosen place; the choice stays for later.
     pub fn qat_placement(&self, closed: bool) -> Option<QatPosition> {
-        if self.layout.qat_hidden {
+        if crate::host_manages_document() || self.layout.qat_hidden {
             return None;
         }
         Some(if closed {

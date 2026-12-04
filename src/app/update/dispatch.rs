@@ -798,7 +798,7 @@ impl OpenCADStudio {
 
             #[cfg(target_arch = "wasm32")]
             Message::WebFileDropped(name, bytes, restore_key, cache_recent) => {
-                self.open_web_bytes(name, bytes, restore_key, cache_recent)
+                self.open_dropped_bytes(name, bytes, restore_key, cache_recent)
             }
 
             #[cfg(target_arch = "wasm32")]

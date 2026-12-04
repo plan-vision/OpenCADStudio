@@ -925,7 +925,13 @@ fn menu_rows(aliases: &rustc_hash::FxHashMap<String, String>) -> std::rc::Rc<Vec
         let menus: Menus = std::rc::Rc::new(
             MENUS
                 .iter()
-                .map(|&(_, entries)| rows(entries, &by_command))
+                .map(|&(title, entries)| {
+                    if title == "File" && crate::host_manages_document() {
+                        rows(&[Cmd("Plot...", "PLOT", "Ctrl+P")], &by_command)
+                    } else {
+                        rows(entries, &by_command)
+                    }
+                })
                 .collect(),
         );
         *cache = Some((key, menus.clone()));

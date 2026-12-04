@@ -1021,7 +1021,6 @@ fn polar_pill<'a>(
         row![
             polar_icon,
             text(angle).size(11).style(move |theme: &Theme| {
-                let palette = theme.palette();
                 text::Style {
                     color: Some(if active {
                         selected_text(theme)
@@ -1084,7 +1083,6 @@ fn quad_pill<'a>(
     entries: Vec<StatusMenuEntry<'a>>,
 ) -> Element<'a, Message> {
     let label = text(t!("QUAD")).size(11).style(move |theme: &Theme| {
-        let palette = theme.palette();
         text::Style {
             color: Some(if on {
                 selected_text(theme)

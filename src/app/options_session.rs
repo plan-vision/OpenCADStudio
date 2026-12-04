@@ -86,7 +86,7 @@ impl OpenCADStudio {
         let recent = self.current_config().recent;
         self.apply_config(super::config::AppConfig {
             recent,
-            ..Default::default()
+            ..super::config::AppConfig::editor_defaults()
         });
     }
 

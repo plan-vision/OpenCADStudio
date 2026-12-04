@@ -229,6 +229,22 @@ thread_local! {
 }
 
 impl AppConfig {
+    /// The embedding page may supply a partial native configuration as its defaults.
+    pub(super) fn editor_defaults() -> Self {
+        #[cfg(target_arch = "wasm32")]
+        if crate::host_manages_document() {
+            if let Some(config) = web_sys::window()
+                .and_then(|window| window.document())
+                .and_then(|document| document.document_element())
+                .and_then(|root| root.get_attribute("data-ocs-defaults"))
+                .and_then(|json| serde_json::from_str(&json).ok())
+            {
+                return config;
+            }
+        }
+        Self::default()
+    }
+
     /// Read the saved config, or all-defaults when the file is missing or
     /// unreadable. Unknown or missing fields fall back to their section defaults
     /// via `#[serde(default)]`.
@@ -243,7 +259,7 @@ impl AppConfig {
 
         let mut config: Self = body
             .and_then(|body| serde_json::from_str(&body).ok())
-            .unwrap_or_default();
+            .unwrap_or_else(Self::editor_defaults);
         config.migrate();
         config
     }

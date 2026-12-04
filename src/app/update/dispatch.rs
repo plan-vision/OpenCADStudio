@@ -6985,12 +6985,13 @@ impl OpenCADStudio {
             }
 
             Message::RestoreModelSpaceDisplayDefaults => {
-                self.model_space.mode = crate::app::config::ModelSpaceMode::MatchTheme;
-                self.model_space.custom_bg = None;
+                let defaults = crate::app::config::AppConfig::editor_defaults().model_space;
+                self.model_space.mode = defaults.mode;
+                self.model_space.custom_bg = defaults.custom_bg;
                 self.model_space.custom_paper_bg = None;
                 self.model_space.custom_desk_bg = None;
-                self.model_space.grid_opacity = 18;
-                self.model_bg_input.clear();
+                self.model_space.grid_opacity = defaults.grid_opacity;
+                self.model_bg_input = defaults.custom_bg.map(crate::app::config::rgb_to_hex).unwrap_or_default();
                 self.paper_bg_input.clear();
                 self.desk_bg_input.clear();
                 self.sync_model_space_theme(true);

@@ -343,7 +343,12 @@ impl<'a> Widget<Message, Theme, Renderer> for WrapBar<'a> {
                 .as_widget_mut()
                 .layout(&mut tree.children[0], renderer, &bounded);
             lead_sz = lead_node.size();
-            let lead_h = lead_sz.height.max(self.min_row_h);
+            // A hidden toolbar has no row above the wrapped tabs.
+            let lead_h = if lead_sz == Size::ZERO {
+                0.0
+            } else {
+                lead_sz.height.max(self.min_row_h)
+            };
 
             lead_pos = Point::new(0.0, (lead_h - lead_sz.height) / 2.0);
             middle_x = 0.0;

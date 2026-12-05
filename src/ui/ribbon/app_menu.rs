@@ -30,7 +30,7 @@ pub fn works_without_drawing(id: &str) -> bool {
     id == APP_MENU_ID || id == MINIMIZE_MENU_ID
 }
 
-pub(super) const HOST_BUTTON_W: f32 = 36.0;
+pub(super) const HOST_BUTTON_W: f32 = 30.0;
 
 impl Ribbon {
     /// Close the application menu; whether it was open.
@@ -226,5 +226,11 @@ mod tests {
 
 
 fn host_navigation_style(theme: &Theme, status: button::Status) -> button::Style {
-    button::Style { text_color: chrome::title_text(theme), ..button::subtle(theme, status) }
+    let highlighted = matches!(status, button::Status::Hovered | button::Status::Pressed);
+    button::Style {
+        background: highlighted.then(|| Background::Color(chrome::hover(theme))),
+        text_color: chrome::title_text(theme),
+        border: Border::default().rounded(2),
+        ..Default::default()
+    }
 }

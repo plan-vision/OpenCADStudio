@@ -615,11 +615,10 @@ pub fn entity_text_info(
         EntityType::Text(t) => {
             let raw = t.value.clone();
             let plain = decode_dxf_escapes(&raw);
-            let pos = [
-                t.insertion_point.x,
-                t.insertion_point.y,
-                t.insertion_point.z,
-            ];
+            // The writer recomputes the baseline origin of justified TEXT.
+            // Report the placement grip used by the Properties palette.
+            let anchor = crate::entities::text::position(t);
+            let pos = [anchor.x, anchor.y, anchor.z];
             Some((raw, plain, pos))
         }
         EntityType::MText(t) => {

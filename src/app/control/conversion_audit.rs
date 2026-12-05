@@ -11,7 +11,20 @@ fn inventory(doc: &document::Document) -> Value {
         // Quantize at a micrometre in a drawing authored in millimetres.
         let q = |v: f64| (v * 1000.0).round() as i64;
         if let Some((_, text, pos)) = super::text_ops::entity_text_info(entity, doc) {
-            shape.push(json!([text, q(pos[0]), q(pos[1])]));
+            shape.push(json!([text, pos.map(q)]));
+            if let document::EntityType::Text(t) = entity {
+                use document::entities::TextHorizontalAlignment::{Aligned, Fit};
+                shape.push(json!([
+                    format!("{:?}", t.horizontal_alignment),
+                    format!("{:?}", t.vertical_alignment),
+                    q(t.height),
+                    q(t.rotation.sin()),
+                    q(t.rotation.cos())
+                ]));
+                if matches!(t.horizontal_alignment, Aligned | Fit) {
+                    shape.push(json!(t.alignment_point.map(|p| [q(p.x), q(p.y), q(p.z)])));
+                }
+            }
         } else if let document::EntityType::LwPolyline(p) = entity {
             shape.push(json!(p.is_closed));
             for v in &p.vertices {
@@ -62,11 +75,20 @@ impl OpenCADStudio {
             let b = inventory(&reopened);
             if a != b {
                 let reason = if a["units"] != b["units"] {
-                    "drawing units"
+                    "drawing units".to_owned()
                 } else if a["layers"] != b["layers"] {
-                    "layer names"
+                    "layer names".to_owned()
                 } else {
-                    "model geometry, labels or room metadata"
+                    let before = a["geometry"].as_array().unwrap();
+                    let after = b["geometry"].as_array().unwrap();
+                    let group = before
+                        .iter()
+                        .find(|g| !after.contains(g))
+                        .or_else(|| after.iter().find(|g| !before.contains(g)));
+                    group.map_or_else(
+                        || "model geometry".to_owned(),
+                        |g| format!("{} geometry or metadata on layer {}", g[1], g[0]),
+                    )
                 };
                 return Err(failure(
                     "roundtrip_mismatch",

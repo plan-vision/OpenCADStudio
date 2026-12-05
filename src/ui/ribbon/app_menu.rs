@@ -87,8 +87,8 @@ impl Ribbon {
     }
 
     pub fn host_exit_button(&self, dirty: bool) -> Element<'_, Message> {
-        let icon = include_bytes!("../../../assets/icons/ui/exit_editor.svg");
-        let size = 20.0;
+        let icon = icons::CLOSE;
+        let size = 18.0;
         let image = if dirty {
             icons::themed(icon, size)
         } else {
@@ -104,7 +104,7 @@ impl Ribbon {
             .style(if dirty { button::subtle } else { chrome::host_primary_button });
         container(crate::ui::kit::tooltip(
             exit,
-            crate::t!("Back"),
+            crate::t!("Close"),
             crate::ui::kit::TipPosition::Bottom,
         ))
         .align_bottom(row_height)

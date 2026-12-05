@@ -840,7 +840,7 @@ impl Ribbon {
         }
         let (logo, _) = self.tab_span.insets();
         let end_width = if crate::host_controls_enabled() {
-            (super::HOST_END_GAP + super::app_menu::HOST_BUTTON_W) * if crate::host_dialog_size().is_some() { 2.0 } else { 1.0 }
+            super::HOST_END_GAP + super::app_menu::HOST_BUTTON_W * if crate::host_dialog_size().is_some() { 2.0 } else { 1.0 }
         } else {
             super::TAB_BAR_PAD_RIGHT
         };

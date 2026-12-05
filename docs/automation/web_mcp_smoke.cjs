@@ -48,7 +48,17 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     const {tools}=await rpc('tools/list');
     const digest=init.capabilities.experimental['opencadstudio.build'].tool_schema;
     const native=fs.readFileSync(path.join(__dirname,'../../src/mcp.rs'),'utf8').match(/TOOL_SCHEMA_DIGEST: &str = "([a-f0-9]+)"/)[1];
-    assert.equal(digest,native,'Browser and desktop MCP tool schemas differ');
+    const catalog=JSON.stringify(tools);
+    const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
+    assert.equal(hash(catalog),digest,'Advertised digest differs from the discovered catalog');
+    // Only desktop has the external-file-change dialog. Compare the entire catalog
+    // using the upstream target-specific action enum from the editor itself.
+    const actionSource=fs.readFileSync(path.join(__dirname,'../../src/app/control/actions.rs'),'utf8')
+      .split('const NAMES: &[&str] = &[')[1].split('];')[0];
+    const actionNames=s=>[...s.matchAll(/^\s*"([^"]+)",/gm)].map(m=>m[1]);
+    const desktopEnum=JSON.stringify(actionNames(actionSource));
+    const webEnum=JSON.stringify(actionNames(actionSource.replace(/#\[cfg\(not\(target_arch = "wasm32"\)\)\]\s*"[^"]+",/g,'')));
+    assert.equal(hash(catalog.replaceAll(webEnum,desktopEnum)),native,'Unexpected browser/desktop schema difference');
     const resources=await rpc('resources/list');
     for(const entry of resources.resources.filter(r=>r.uri.startsWith('cad://guides/'))){
       assert.ok((await rpc('resources/read',{uri:entry.uri})).contents[0].text.length>100);

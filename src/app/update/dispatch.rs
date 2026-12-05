@@ -3850,6 +3850,10 @@ impl OpenCADStudio {
             // The ribbon knows the window's width from the start, not only
             // after the first resize.
             Message::WindowOpened(id, w, h) => {
+                // iced::application creates the browser window. The desktop
+                // daemon already knows its ID when it opens the main window.
+                #[cfg(target_arch = "wasm32")]
+                { self.main_window = Some(id); }
                 if Some(id) == self.main_window {
                     let resized = self.update(Message::WindowResized(w, h));
                     // The drawn maximize button answers as the system's own,

@@ -4,13 +4,14 @@
   if (flags.get('embed') !== '1' || flags.get('automation') !== '1') return;
   // Private upload operations used before an assistant is involved, including
   // a direct vector PDF import. MCP discovery and dispatch are independent.
-  const uploadOps = new Set(['state','pdf_page','image_source','sysvar','run']);
+  const uploadOps = new Set(['state','pdf_page','image_source','sysvar','run','conversion_audit','xdata_set']);
   window.addEventListener('message', async event => {
     const {source,type,id,request} = event.data || {};
     if (event.origin !== location.origin || event.source !== parent || source !== 'opencadstudio-host' ||
-        type !== 'ocs:control' || typeof id !== 'string' || !uploadOps.has(request?.op)) return;
+        type !== 'ocs:control' || typeof id !== 'string') return;
     const message = {source:'opencadstudio-embed',type:'ocs:control-result',id};
     try {
+      if (!uploadOps.has(request?.op)) throw Error('Unsupported host conversion operation.');
       const api = await window.ocsControl.ready;
       message.reply = await api.request(request);
     } catch (error) { message.error = String(error.message || error); }

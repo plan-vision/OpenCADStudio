@@ -110,6 +110,7 @@ impl OpenCADStudio {
             }
         };
         let naming = pdf_import::LayerNaming {
+            preserve_text_layer: embedded,
             settings,
             prefix: if embedded {String::new()} else {import_prefix()},
             current: current_layer.clone(),

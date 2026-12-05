@@ -81,6 +81,7 @@ impl OpenCADStudio {
         let mut closed = BTreeMap::<String, usize>::new();
         let mut outlines = Vec::new();
         let mut labels = Vec::new();
+        let mut label_layers = BTreeMap::<String, usize>::new();
         let mut vertices = 0usize;
         for entity in doc.model_space_entities() {
             if let document::EntityType::LwPolyline(p) = entity {
@@ -98,17 +99,19 @@ impl OpenCADStudio {
                     }
                 }
             }
-            if selected.is_some() {
-                if let Some((_, text, pos)) = super::text_ops::entity_text_info(entity, doc) {
+            if let Some((_, text, pos)) = super::text_ops::entity_text_info(entity, doc) {
+                let layer = &entity.common().layer;
+                *label_layers.entry(layer.clone()).or_default() += 1;
+                if selected.is_some() {
                     if labels.len() >= 20000 {
                         return Err(failure("audit_limit", "Too many labels"));
                     }
-                    labels.push(json!({"text":text,"x":pos[0],"y":pos[1]}));
+                    labels.push(json!({"text":text,"layer":layer,"x":pos[0],"y":pos[1]}));
                 }
             }
         }
         Ok(
-            json!({"closedByLayer":closed,"outlines":outlines,"labels":labels,"units":doc.header.insertion_units}),
+            json!({"labelLayers":label_layers,"closedByLayer":closed,"outlines":outlines,"labels":labels,"units":doc.header.insertion_units}),
         )
     }
 }

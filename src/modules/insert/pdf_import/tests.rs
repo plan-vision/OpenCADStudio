@@ -102,6 +102,7 @@ fn underlay(at: [f64; 2], scale: f64, rotation: f64) -> Underlay {
 
 fn naming(settings: PdfImportSettings) -> LayerNaming {
     LayerNaming {
+        preserve_text_layer: false,
         settings,
         prefix: "PDF_".to_string(),
         current: "0".to_string(),

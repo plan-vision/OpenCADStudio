@@ -827,6 +827,7 @@ fn path_in_area(path: &PdfPath, area: Option<&[[f64; 2]]>) -> bool {
 
 /// Where imported objects of each kind go.
 pub struct LayerNaming {
+    pub preserve_text_layer: bool,
     pub settings: PdfImportSettings,
     /// "PDF_", or "PDF2_", "PDF3_" … for the next files imported.
     pub prefix: String,
@@ -1783,8 +1784,7 @@ pub fn convert(
                 mtext.rotation = text.rotation + underlay.rotation;
                 mtext.style = style;
                 mtext.attachment_point = AttachmentPoint::MiddleLeft;
-                // Text goes to the text layer whatever PDF layer holds it.
-                let layer = naming.layer(None, Kind::Text);
+                let layer = naming.layer(if naming.preserve_text_layer { pdf_layer } else { None }, Kind::Text);
                 mtext.common.color = color_on(&layer, color_of(text.color));
                 mtext.common.layer = layer;
                 result.entities.push(EntityType::MText(Box::new(mtext)));

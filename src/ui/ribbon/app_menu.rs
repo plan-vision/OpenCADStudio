@@ -93,7 +93,7 @@ impl Ribbon {
         let resize = button(container(icons::themed(icon, 20.0)).center(iced::Fill))
             .width(HOST_BUTTON_W).height(row_height - 3.0).padding(0)
             .on_press(Message::HostDialogResize).style(button::subtle);
-        container(crate::ui::kit::tooltip(resize, if fullscreen { crate::t!("Restore") } else { crate::t!("Fullscreen") },
+        container(crate::ui::kit::tooltip(resize, if fullscreen { crate::t!("Restore") } else { crate::t!("Maximize") },
             crate::ui::kit::TipPosition::Bottom)).align_bottom(row_height).into()
     }
 

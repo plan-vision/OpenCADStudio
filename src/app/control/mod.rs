@@ -1528,6 +1528,8 @@ impl OpenCADStudio {
             }
             "embed_image" => self.control_embed_image(req)?,
             #[cfg(target_arch = "wasm32")]
+            "conversion_audit" => {let report=self.conversion_audit(req)?; self.set_control_result(report); Task::none()}
+            #[cfg(target_arch = "wasm32")]
             "pdf_page" => self.control_pdf_page(req)?,
             "dgn_import" => self.control_dgn_import(req)?,
             #[cfg(not(target_arch = "wasm32"))]
@@ -2378,6 +2380,8 @@ pub(crate) use actions::{color_value, control_color, property_json, row_id};
 mod dgn_import;
 #[cfg(target_arch = "wasm32")]
 mod pdf_page;
+#[cfg(target_arch = "wasm32")]
+mod conversion_audit;
 
 mod entities;
 #[cfg(not(target_arch = "wasm32"))]

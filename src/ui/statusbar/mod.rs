@@ -738,6 +738,17 @@ impl StatusBar {
                     .into(),
             );
         }
+        #[cfg(target_arch = "wasm32")]
+        if crate::io::host_bridge::host_dialog_close() {
+            pills.push(
+                button(text(t!("Close")).size(12).height(Length::Fill).align_y(iced::Center))
+                    .on_press(Message::HostDialogClose)
+                    .height(24)
+                    .padding([2, 9])
+                    .style(crate::ui::style::chrome::host_primary_button)
+                    .into(),
+            );
+        }
         let right_status = iced::widget::Row::with_children(pills)
             .spacing(2.0)
             .align_y(iced::Center)

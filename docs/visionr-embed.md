@@ -2,7 +2,7 @@
 
 Plan-Vision, 2026-12-04. In embedded mode the host opens the drawing and requests saves through the upstream iframe API. Standalone sessions use the upstream file controls.
 
-Hosts can request editor controls when the ready capabilities include `hostControls`. Send `hostControls: true` on `ocs:open`, optionally with a six-digit CSS hex color in `primary`. The ribbon emits `ocs:exit`. The status bar emits `ocs:save-intent` for modified, writable drawings. The host chooses how to leave and when to send the existing `ocs:request-save` message.
+Hosts can request editor controls when the ready capabilities include `hostControls`. Send `hostControls: true` on `ocs:open`, optionally with a six-digit CSS hex color in `primary`. The ribbon emits `ocs:exit`. The status bar emits `ocs:save-intent` for modified, writable drawings. A closable host dialog can also set `hostDialogClose: true` on open when that capability is advertised. This adds Close to the status bar and emits `ocs:dialog-close` for the whole dialog, including in read-only mode. The host chooses how to leave and when to send the existing `ocs:request-save` message.
 
 For a new VisionR release, build the published `main` of `plan-vision/OpenCADStudio` with `scripts/build-visionr-web.sh`. The script verifies the source revision and requires a clean checkout. Use the resulting commit for the release tag and archive. VisionR installations download the pinned release and verify its checksums.
 

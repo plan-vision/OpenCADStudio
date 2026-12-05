@@ -147,19 +147,24 @@ mod web {
     }
 
     static HOST_CONTROLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    static HOST_DIALOG_CLOSE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     static HOST_PRIMARY: AtomicU64 = AtomicU64::new(u64::MAX);
 
     pub fn host_controls() -> bool {
         HOST_CONTROLS.load(Ordering::Relaxed)
     }
 
+    pub fn host_dialog_close() -> bool {
+        host_controls() && HOST_DIALOG_CLOSE.load(Ordering::Relaxed)
+    }
+
     pub fn host_primary() -> Option<u32> {
         u32::try_from(HOST_PRIMARY.load(Ordering::Relaxed)).ok()
     }
 
-    pub fn request_host_action(save: bool) {
+    pub fn request_host_action(intent: &str) {
         if host_controls() {
-            post_to_host(if save { "ocs:save-intent" } else { "ocs:exit" }, &[], None);
+            post_to_host(intent, &[], None);
         }
     }
 
@@ -269,6 +274,7 @@ mod web {
                                 return;
                             };
                             HOST_CONTROLS.store(bool_prop(&data, "hostControls").unwrap_or(false), Ordering::Relaxed);
+                            HOST_DIALOG_CLOSE.store(bool_prop(&data, "hostDialogClose").unwrap_or(false), Ordering::Relaxed);
                             let primary = str_prop(&data, "primary").and_then(|value| {
                                 let hex = value.strip_prefix('#')?;
                                 (hex.len() == 6).then(|| u32::from_str_radix(hex, 16).ok()).flatten()
@@ -307,7 +313,7 @@ mod web {
             closure.forget();
 
             let caps = js_sys::Array::new();
-            for cap in ["dwg", "dxf", "readOnly", "save", "saveId", "dirty", "hostControls"] {
+            for cap in ["dwg", "dxf", "readOnly", "save", "saveId", "dirty", "hostControls", "hostDialogClose"] {
                 caps.push(&JsValue::from_str(cap));
             }
             post_to_host(

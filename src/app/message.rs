@@ -1025,6 +1025,7 @@ pub enum Message {
     ToggleQuickProperties,
     /// Toggle selection cycling for overlapping objects.
     HostExit,
+    HostDialogClose,
     HostSave,
     ToggleSelectionCycling,
     /// Add an object from the selection-cycling list box to the selection.

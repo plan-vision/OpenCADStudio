@@ -4714,9 +4714,13 @@ impl OpenCADStudio {
                 self.save_config();
                 Task::none()
             }
-            Message::HostSave | Message::HostExit => {
+            Message::HostSave | Message::HostExit | Message::HostDialogClose => {
                 #[cfg(target_arch = "wasm32")]
-                crate::io::host_bridge::request_host_action(matches!(msg, Message::HostSave));
+                match msg {
+                    Message::HostSave => crate::io::host_bridge::request_host_action("ocs:save-intent"),
+                    Message::HostDialogClose => crate::io::host_bridge::request_host_action("ocs:dialog-close"),
+                    _ => crate::io::host_bridge::request_host_action("ocs:exit"),
+                }
                 Task::none()
             }
             Message::ToggleSelectionCycling => {

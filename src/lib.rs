@@ -78,11 +78,8 @@ pub(crate) fn host_controls_enabled() -> bool {
 }
 
 pub mod loader;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod mcp;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod mcp_intent;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod mcp_ops;
 pub use ocs_model::media;
 pub mod modules;

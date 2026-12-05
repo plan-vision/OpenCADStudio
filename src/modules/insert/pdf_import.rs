@@ -2306,6 +2306,7 @@ mod tests;
 /// the placement needs when the conversion ends.
 #[derive(Clone, Debug)]
 pub struct PdfImportJob {
+    pub(crate) embedded: bool,
     pub(crate) kind: JobKind,
     pub(crate) path: String,
     pub(crate) page: String,

@@ -825,7 +825,6 @@ impl OpenCADStudio {
                 Task::none(),
             );
         }
-        #[cfg(not(target_arch = "wasm32"))]
         if op == "tools" {
             return (
                 json!({
@@ -1520,8 +1519,16 @@ impl OpenCADStudio {
                 self.set_control_result(result);
                 Task::none()
             }
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(target_arch = "wasm32")]
+            "image_source" => {
+                let (name,bytes)=open_bytes_request(req)?;
+                if bytes.len()>16*1024*1024 {return Err(failure("input_limit","Image exceeds 16 MiB"));}
+                self.set_control_result(json!({"path":crate::mcp::browser::stage_image(name,bytes)}));
+                Task::none()
+            }
             "embed_image" => self.control_embed_image(req)?,
+            #[cfg(target_arch = "wasm32")]
+            "pdf_page" => self.control_pdf_page(req)?,
             "dgn_import" => self.control_dgn_import(req)?,
             #[cfg(not(target_arch = "wasm32"))]
             "wblock" => self.control_wblock(req)?,
@@ -1660,7 +1667,7 @@ impl OpenCADStudio {
             }
             // Web: no filesystem path; the drawing comes back in the reply.
             #[cfg(target_arch = "wasm32")]
-            "save" => {
+            "save" | "save_verified" => {
                 if let Some(refusal) = self.read_only_save_refusal() {
                     return Err(refusal);
                 }
@@ -1701,12 +1708,24 @@ impl OpenCADStudio {
                 self.tabs[i].scene.sync_native_parametric_graph();
                 let bytes = crate::io::save_to_bytes(&self.tabs[i].scene.document, ext, version)
                     .map_err(|error| failure("save_failed", error))?;
-                self.tabs[i].dirty = false;
+                let verified = req["op"] == "save_verified";
+                if verified {
+                    let mut expected = self.tabs[i].scene.document.clone();
+                    crate::modules::draw::modify::explode::bake_dimension_blocks(&mut expected);
+                    if is_dxf { ocs_save::prune_omitted_dxf_records(&mut expected); }
+                    let reopened = crate::io::load_bytes(&format!("drawing.{ext}"),bytes.clone())
+                        .map_err(|error|failure("reopen_failed",error))?;
+                    if reopened.version != version || super::automation::document_manifest(&expected) != super::automation::document_manifest(&reopened) {
+                        return Err(failure("semantic_mismatch","The serialized drawing changed when reopened."));
+                    }
+                }
+                // Serializing a browser MCP file does not acknowledge the host's document save.
+                if !crate::host_manages_document() { self.tabs[i].dirty = false; }
                 let name = req["name"].as_str().filter(|name| !name.is_empty());
                 let name = name.map_or_else(|| format!("drawing.{ext}"), str::to_string);
                 self.set_control_result(json!({
                     "name": name,
-                    "target_format": ext,
+                    "target_format": ext, "verified":verified,
                     "target_version": format!("{version:?}"),
                     "dropped_on_save": dropped,
                     "mtext_losses": losses.mtext_json(),
@@ -2357,6 +2376,9 @@ pub(in crate::app) use actions::EmbedImageRead;
 pub(crate) mod vision;
 pub(crate) use actions::{color_value, control_color, property_json, row_id};
 mod dgn_import;
+#[cfg(target_arch = "wasm32")]
+mod pdf_page;
+
 mod entities;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod http_bridge;

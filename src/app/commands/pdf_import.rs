@@ -44,7 +44,11 @@ impl OpenCADStudio {
     /// panic in the reader or the conversion becomes an error on the
     /// command line.
     pub(crate) fn run_pdf_import(&mut self, i: usize, source: PdfImportSource) -> Task<Message> {
-        self.run_pdf_import_with(i, source, read_and_convert)
+        self.run_pdf_import_with(i, source, false, read_and_convert)
+    }
+
+    pub(in crate::app) fn import_host_pdf(&mut self, i:usize, import:pdf_import::PdfFileImport)->Task<Message>{
+        self.run_pdf_import_with(i,PdfImportSource::File(import),true,read_and_convert)
     }
 
     /// [`Self::run_pdf_import`] with the worker given, so a test can give
@@ -53,6 +57,7 @@ impl OpenCADStudio {
         &mut self,
         i: usize,
         source: PdfImportSource,
+        embedded: bool,
         worker: fn(&PdfImportJob, &pdf_import::LayerNaming) -> PdfConverted,
     ) -> Task<Message> {
         use crate::ui::window::pdf_dialogs::PdfDialogMsg;
@@ -91,7 +96,11 @@ impl OpenCADStudio {
                 .command_line
                 .push_output(&format!("Importing page {page} of PDF file: {shown}...")),
         }
-        let settings = pdf_import::import_settings();
+        let settings = if embedded {
+            pdf_import::PdfImportSettings::default()
+        } else {
+            pdf_import::import_settings()
+        };
         let current_layer = {
             let header = &self.tabs[i].scene.document.header;
             if header.current_layer_name.is_empty() {
@@ -102,7 +111,7 @@ impl OpenCADStudio {
         };
         let naming = pdf_import::LayerNaming {
             settings,
-            prefix: import_prefix(),
+            prefix: if embedded {String::new()} else {import_prefix()},
             current: current_layer.clone(),
             styles: self.tabs[i]
                 .scene
@@ -113,6 +122,7 @@ impl OpenCADStudio {
                 .collect(),
         };
         let job = PdfImportJob {
+            embedded,
             kind,
             path,
             page,
@@ -174,6 +184,7 @@ impl OpenCADStudio {
         let Some(mut result) = result else {
             let shown = crate::entities::underlay::display_path(&job.path);
             self.command_line.push_error(&format!("{shown} not found."));
+            if job.embedded { self.set_control_failure(serde_json::json!({"ok":false,"status":"failed","error":"Cannot read the PDF page"})); }
             return;
         };
         let (path, page) = (&job.path, &job.page);
@@ -182,6 +193,12 @@ impl OpenCADStudio {
         let images = std::mem::take(&mut result.images);
         let image_dir = pdf_import::image_dir(path);
 
+        let count = result.entities.len();
+        if job.embedded && count == 0 {
+            self.set_control_failure(serde_json::json!({"ok":false,"status":"failed","error":"Page has no importable vector geometry or text"}));
+            return;
+        }
+        let declared = if job.embedded { crate::scene::model::pdf_layers::layers(path) } else { Vec::new() };
         self.push_undo_snapshot(i, "PDFIMPORT");
         let scene = &mut self.tabs[i].scene;
         if result.dashed
@@ -253,6 +270,17 @@ impl OpenCADStudio {
                 let _ = scene.document.layers.add(layer);
             }
         }
+        for group in declared {
+            if group.name.is_empty() || group.name == "0" { continue; }
+            if !scene.document.layers.contains(&group.name) {
+                let mut layer = document::tables::Layer::new(group.name.as_str());
+                layer.handle = scene.document.allocate_handle();
+                let _ = scene.document.layers.add(layer);
+            }
+            if let Some(layer) = scene.document.layers.get_mut(&group.name) {
+                layer.flags.off = !group.on_by_default;
+            }
+        }
         for (name, font) in &result.text_styles {
             if !scene.document.text_styles.contains(name) {
                 let mut style = document::tables::TextStyle::new(name.as_str());
@@ -319,6 +347,7 @@ impl OpenCADStudio {
                 }
             }
         }
+        if job.embedded { self.set_control_result(serde_json::json!({"entities":count})); }
         self.tabs[i].dirty = true;
         self.refresh_layer_panel();
         self.refresh_properties();
@@ -1789,7 +1818,7 @@ mod pdfimport_tests {
         let handle = attached(&mut app);
         let i = app.active_tab;
         let before = app.tabs[i].history.undo_stack.len();
-        let task = app.run_pdf_import_with(i, whole(handle, UnderlayMode::Detach), |_, _| {
+        let task = app.run_pdf_import_with(i, whole(handle, UnderlayMode::Detach), false, |_, _| {
             panic!("a reader bug")
         });
         app.drive_headless_task(task).expect("the import task");

@@ -450,9 +450,9 @@ pub async fn pick_and_register_xref_web() -> Result<PathBuf, String> {
 }
 
 /// Parse a drawing from bytes using its name or recovery-file signature.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn load_bytes(name: &str, bytes: Vec<u8>) -> Result<Document, String> {
     use std::io::Cursor;
+    use document::{DwgReader, DxfReader};
     let ext = name.rsplit('.').next().unwrap_or_default().to_lowercase();
     let format = if matches!(ext.as_str(), "bak" | "sv$") {
         sniff_dwg_or_dxf_bytes(&bytes)

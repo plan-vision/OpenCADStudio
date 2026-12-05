@@ -19,8 +19,17 @@ use std::{
     process::{Child, Command, Stdio},
     sync::mpsc::{Receiver, TryRecvError},
     thread,
-    time::{Duration, Instant, SystemTime},
+    time::{Duration, SystemTime},
 };
+
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
+#[cfg(target_arch = "wasm32")]
+pub(crate) mod browser;
+#[cfg(target_arch = "wasm32")]
+use browser::{CancelPump, descriptors, exchange, sessions, private_capture_dir, read_private_capture, iso8601_now};
 
 const PROTOCOL_VERSION: &str = "2025-11-25";
 const MODERN_PROTOCOL_VERSION: &str = "2026-07-28";
@@ -335,6 +344,7 @@ struct GuiClient {
 /// loop (and, during waits, the wait loop) is the only consumer, so stdout
 /// stays single-writer. Non-cancel lines met during a wait are stowed in
 /// `backlog` and handled in order once the wait ends.
+#[cfg(not(target_arch = "wasm32"))]
 struct CancelPump {
     rx: Receiver<Result<String, String>>,
     backlog: VecDeque<String>,
@@ -345,6 +355,7 @@ enum PumpEvent {
     Quiet,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl CancelPump {
     fn next(&mut self) -> Option<String> {
         if let Some(line) = self.backlog.pop_front() {
@@ -829,6 +840,7 @@ fn random_id() -> Result<String, String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn iso8601_now() -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
     let seconds = SystemTime::now()
@@ -1049,6 +1061,7 @@ fn private_descriptor(_: &Path) -> bool {
 
 struct TempCaptureFile(PathBuf);
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Drop for TempCaptureFile {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
@@ -1063,6 +1076,7 @@ impl Drop for TempCaptureFile {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn private_capture_dir() -> Result<PathBuf, String> {
     let base = match crate::config::config_dir() {
         Some(dir) => dir.join("capture-tmp"),
@@ -1108,6 +1122,7 @@ fn private_capture_dir() -> Result<PathBuf, String> {
     Ok(dir)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn read_private_capture(path: &Path) -> Result<Vec<u8>, String> {
     let meta = std::fs::symlink_metadata(path).map_err(|error| error.to_string())?;
     if meta.file_type().is_symlink() || !meta.file_type().is_file() {
@@ -1176,6 +1191,7 @@ impl CallError {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn exchange(
     descriptor: &Descriptor,
     request: Value,
@@ -1228,6 +1244,7 @@ fn exchange(
     serde_json::from_str(response.trim_end()).map_err(CallError::infra)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn descriptors() -> Result<Vec<(Descriptor, Value)>, String> {
     let directory = crate::config::config_dir()
         .ok_or_else(|| "No user configuration directory".to_string())?
@@ -1303,6 +1320,7 @@ fn descriptors() -> Result<Vec<(Descriptor, Value)>, String> {
     Ok(found)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn log_file() -> Result<File, String> {
     let directory = crate::config::config_dir()
         .ok_or_else(|| "No user configuration directory".to_string())?
@@ -1348,6 +1366,7 @@ fn read_startup_lock_at(directory: &Path) -> Option<(u64, u64)> {
     Some((value.get("pid")?.as_u64()?, value.get("started")?.as_u64()?))
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn claim_pid_alive(pid: u64) -> bool {
     #[cfg(target_os = "linux")]
     {
@@ -1369,6 +1388,7 @@ fn claim_pid_alive(pid: u64) -> bool {
 /// instead of spawning another window. Stale claims and claims from dead
 /// pids are reclaimed. Fail open (claim granted) when the directory is
 /// unusable so a broken lock can never wedge launching.
+#[cfg(not(target_arch = "wasm32"))]
 fn try_claim_startup_lock(directory: &Path, pid: u64) -> bool {
     let now = now_unix_secs();
     if let Some((owner, started)) = read_startup_lock_at(directory) {
@@ -1384,6 +1404,7 @@ fn release_startup_lock(directory: &Path) {
     let _ = std::fs::remove_file(startup_lock_path_for(directory));
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn start_gui() -> Result<Child, String> {
     let executable = std::env::current_exe().map_err(|error| error.to_string())?;
     let log = log_file()?;
@@ -1397,12 +1418,14 @@ fn start_gui() -> Result<Child, String> {
         .map_err(|error| error.to_string())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn automation_dir() -> Result<PathBuf, String> {
     let base =
         crate::config::config_dir().ok_or_else(|| "No user configuration directory".to_string())?;
     Ok(base.join("automation"))
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn sessions(launch_if_none: bool) -> Result<Vec<Value>, String> {
     let mut available = descriptors()?;
     if available.is_empty() && launch_if_none {
@@ -1456,8 +1479,9 @@ fn insert_default(object: &mut Map<String, Value>, key: &str, value: Value) {
 }
 
 impl GuiClient {
-    fn connect(session_id: &str) -> Result<Self, CallError> {
-        let mut matching: Vec<_> = descriptors()
+    #[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+    async fn connect(session_id: &str) -> Result<Self, CallError> {
+        let mut matching: Vec<_> = descriptors().await
             .map_err(CallError::Infra)?
             .into_iter()
             .filter(|(descriptor, _)| descriptor.session_id == session_id)
@@ -1484,7 +1508,8 @@ impl GuiClient {
     /// (see `app::control`), and late completions are dropped bridge-side
     /// via `dismissed`. Failures are ignored: dismissal races a GUI that may
     /// already be gone, and the outcome (Cancelled/timeout) stands either way.
-    fn dismiss(&mut self, gui_id: Option<&str>) {
+    #[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+    async fn dismiss(&mut self, gui_id: Option<&str>) {
         let Some(gui_id) = gui_id else { return };
         let cancel = json!({
             "op": "cancel",
@@ -1493,7 +1518,7 @@ impl GuiClient {
             "document_id": self.state["document_id"].clone(),
             "revision": self.state["revision"].clone(),
         });
-        let _ = exchange(&self.descriptor, cancel, Duration::from_secs(5));
+        let _ = exchange(&self.descriptor, cancel, Duration::from_secs(5)).await;
         if !self.dismissed.iter().any(|id| id == gui_id) {
             if self.dismissed.len() >= 128 {
                 self.dismissed.pop_front();
@@ -1502,7 +1527,8 @@ impl GuiClient {
         }
     }
 
-    fn request(
+    #[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+    async fn request(
         &mut self,
         request: Value,
         wait_seconds: f64,
@@ -1578,7 +1604,7 @@ impl GuiClient {
             &self.descriptor,
             Value::Object(object),
             Duration::from_secs(15),
-        )?;
+        ).await?;
         let gui_id = request_id
             .as_ref()
             .and_then(Value::as_str)
@@ -1598,9 +1624,9 @@ impl GuiClient {
             let Some(request_id) = request_id.clone() else {
                 break;
             };
-            match pump.wait_line(Duration::from_millis(50), mkey.as_deref()) {
+            match pump.wait_line(Duration::from_millis(50), mkey.as_deref()).await {
                 PumpEvent::Cancelled => {
-                    self.dismiss(gui_id.as_deref());
+                    self.dismiss(gui_id.as_deref()).await;
                     if let Some(key) = mkey.as_ref() {
                         self.inflight.remove(key);
                     }
@@ -1612,7 +1638,7 @@ impl GuiClient {
                 &self.descriptor,
                 json!({"op":"operation","request_id":request_id}),
                 Duration::from_secs(15),
-            )?;
+            ).await?;
         }
         let terminal = !matches!(response["status"].as_str(), Some("accepted" | "running"));
         if terminal {
@@ -1634,7 +1660,7 @@ impl GuiClient {
             // classic running response so agents can re-poll. Hitting the
             // ten-minute ceiling means nobody is coming: dismiss the prompt
             // and say so plainly instead of parking it forever.
-            self.dismiss(gui_id.as_deref());
+            self.dismiss(gui_id.as_deref()).await;
             if let Some(key) = mkey.as_ref() {
                 self.inflight.remove(key);
             }
@@ -1651,7 +1677,8 @@ impl GuiClient {
         Ok(response)
     }
 
-    fn execute_batch(
+    #[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+    async fn execute_batch(
         &mut self,
         request: Value,
         wait_seconds: f64,
@@ -1727,9 +1754,9 @@ impl GuiClient {
             // Cancel between steps: dismiss a pending interactive step so
             // no late answer fires, then abandon the batch (cancel = stop).
             if let PumpEvent::Cancelled =
-                pump.wait_line(Duration::ZERO, mcp_id.map(mcp_key).as_deref())
+                pump.wait_line(Duration::ZERO, mcp_id.map(mcp_key).as_deref()).await
             {
-                self.dismiss(batch.active.as_deref());
+                self.dismiss(batch.active.as_deref()).await;
                 return Err(CallError::Cancelled);
             }
             let step_id = batch
@@ -1744,7 +1771,7 @@ impl GuiClient {
                         .as_secs_f64(),
                     pump,
                     mcp_id,
-                )
+                ).await
             } else if let Err(error) =
                 resolve_batch_step(&batch.steps[batch.next], batch.next, &batch.results)
             {
@@ -1776,7 +1803,7 @@ impl GuiClient {
                         .as_secs_f64(),
                     pump,
                     mcp_id,
-                )
+                ).await
             };
             let response = match response {
                 Ok(response) => response,
@@ -1877,13 +1904,14 @@ fn stale_before_first_step(batch: &BatchExecution, response: &Value) -> bool {
 /// A fresh `state` for each held connection, so an idle one is not left stale.
 /// A connection whose active document changed keeps its state: the bridge
 /// must not silently retarget its next edit.
-fn refresh_client_states(clients: &mut HashMap<String, GuiClient>) {
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn refresh_client_states(clients: &mut HashMap<String, GuiClient>) {
     for client in clients.values_mut() {
         if let Ok(state) = exchange(
             &client.descriptor,
             json!({"op":"state"}),
             Duration::from_secs(5),
-        ) {
+        ).await {
             if adopt_refreshed_state(&client.state, &state) {
                 client.state = state;
             }
@@ -2003,12 +2031,13 @@ fn trim_batches(batches: &mut VecDeque<BatchExecution>) {
     }
 }
 
-fn client<'a>(
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn client<'a>(
     clients: &'a mut HashMap<String, GuiClient>,
     session_id: &str,
 ) -> Result<&'a mut GuiClient, CallError> {
     if !clients.contains_key(session_id) {
-        clients.insert(session_id.into(), GuiClient::connect(session_id)?);
+        clients.insert(session_id.into(), GuiClient::connect(session_id).await?);
     }
     Ok(clients.get_mut(session_id).expect("client inserted"))
 }
@@ -2043,7 +2072,8 @@ fn select_session_candidate(
     }
 }
 
-fn resolve_intent_session(
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn resolve_intent_session(
     arguments: &Value,
     clients: &HashMap<String, GuiClient>,
 ) -> Result<String, CallError> {
@@ -2053,7 +2083,7 @@ fn resolve_intent_session(
         return select_session_candidate(explicit, &connected, &[])?
             .ok_or_else(|| CallError::Tool("No OpenCADStudio session is available".to_string()));
     }
-    let discovered = sessions(true).map_err(CallError::Infra)?;
+    let discovered = sessions(true).await.map_err(CallError::Infra)?;
     let discovered: Vec<String> = discovered
         .iter()
         .filter_map(|session| session["session_id"].as_str().map(str::to_string))
@@ -2062,7 +2092,8 @@ fn resolve_intent_session(
         .ok_or_else(|| CallError::Tool("No OpenCADStudio session is available".to_string()))
 }
 
-fn normalize_intent_arguments(
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn normalize_intent_arguments(
     name: &str,
     arguments: &Value,
     clients: &HashMap<String, GuiClient>,
@@ -2071,7 +2102,8 @@ fn normalize_intent_arguments(
         return Ok(arguments.clone());
     };
     let mut normalized = arguments.clone();
-    normalized["ocs_session_id"] = json!(resolve_intent_session(arguments, clients)?);
+    let session = resolve_intent_session(arguments, clients).await?;
+    normalized["ocs_session_id"] = json!(session);
     if descriptor.kind == crate::mcp_intent::IntentKind::Execute
         && normalized.get("request_id").is_none()
     {
@@ -2168,7 +2200,8 @@ fn response_handles(response: &Value) -> Vec<String> {
     handles
 }
 
-fn shape_execute_response(
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn shape_execute_response(
     mut response: Value,
     detail: &str,
     gui: &mut GuiClient,
@@ -2182,7 +2215,7 @@ fn shape_execute_response(
                 30.0,
                 pump,
                 None,
-            )?;
+            ).await?;
             if let Some(object) = response.as_object_mut() {
                 object.insert("changed_entities".into(), entities["entities"].clone());
             }
@@ -2254,7 +2287,8 @@ fn parse_tile_subpath(trimmed: &str) -> Option<(u32, u32, u32, bool)> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn serve_tile_resource(
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn serve_tile_resource(
     uri: &str,
     session_id: &str,
     layout_opt: Option<&str>,
@@ -2340,7 +2374,7 @@ fn serve_tile_resource(
         req["renderer"] = json!(rend);
     }
 
-    let result = client(clients, session_id)?.request(req, 20.0, pump, mcp_id)?;
+    let result = client(clients, session_id).await?.request(req, 20.0, pump, mcp_id).await?;
     if result["ok"].as_bool() != Some(true) || result["status"].as_str() != Some("completed") {
         return Err(result.to_string());
     }
@@ -2398,7 +2432,8 @@ fn serve_tile_resource(
     }))
 }
 
-fn read_resource(
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn read_resource(
     uri: &str,
     clients: &mut HashMap<String, GuiClient>,
     resources: &mut ResourceStore,
@@ -2539,7 +2574,7 @@ fn read_resource(
                             resources,
                             pump,
                             mcp_id,
-                        );
+                        ).await;
                     }
                 }
                 return Err(format!("Unsupported layout resource URI: {uri}"));
@@ -2548,7 +2583,7 @@ fn read_resource(
                     return serve_tile_resource(
                         uri, session_id, None, level, x, y, is_json, clients, resources, pump,
                         mcp_id,
-                    );
+                    ).await;
                 }
             } else if subpath == "viewport.png" {
                 let path = private_capture_dir()?.join(format!("ocs-resource-{}.png", random_id()?));
@@ -2559,7 +2594,7 @@ fn read_resource(
                     "scope": "viewport",
                     "max_dimension": 1600,
                 });
-                let result = client(clients, session_id)?.request(req, 15.0, pump, mcp_id)?;
+                let result = client(clients, session_id).await?.request(req, 15.0, pump, mcp_id).await?;
                 if result["ok"].as_bool() != Some(true)
                     || result["status"].as_str() != Some("completed")
                 {
@@ -2587,7 +2622,7 @@ fn read_resource(
                     ]
                 }));
             } else if subpath == "state.json" {
-                let cli = client(clients, session_id)?;
+                let cli = client(clients, session_id).await?;
                 let state_text = serde_json::to_string_pretty(&cli.state)
                     .unwrap_or_else(|_| cli.state.to_string());
                 return Ok(json!({
@@ -2606,7 +2641,8 @@ fn read_resource(
     Err(format!("Resource not found: {uri}"))
 }
 
-fn call_tool(
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn call_tool(
     name: &str,
     arguments: &Value,
     clients: &mut HashMap<String, GuiClient>,
@@ -2614,11 +2650,20 @@ fn call_tool(
     pump: &mut CancelPump,
     mcp_id: Option<&Value>,
 ) -> Result<Value, CallError> {
+    let intent;
+    let (name, arguments) = if let Some(descriptor) = crate::mcp_intent::find_descriptor(name) {
+        let normalized = normalize_intent_arguments(name, arguments, clients).await?;
+        let session = required_string(&normalized, "ocs_session_id")?;
+        intent = crate::mcp_intent::facade_arguments(descriptor, &normalized, session, None);
+        (intent.0, &intent.1)
+    } else {
+        (name, arguments)
+    };
     match name {
         "ocs_sessions" => {
             let launch = arguments["launch_if_none"].as_bool().unwrap_or(true);
-            let listed = sessions(launch).map_err(CallError::Infra)?;
-            refresh_client_states(clients);
+            let listed = sessions(launch).await.map_err(CallError::Infra)?;
+            refresh_client_states(clients).await;
             Ok(Value::Array(listed))
         }
         "ocs_read" => {
@@ -2678,7 +2723,7 @@ fn call_tool(
                 .unwrap_or_default();
             request.insert("op".into(), Value::String(op.into()));
             let response =
-                client(clients, session_id)?.request(Value::Object(request), 30.0, pump, mcp_id)?;
+                client(clients, session_id).await?.request(Value::Object(request), 30.0, pump, mcp_id).await?;
             if matches!(op, "hello" | "capabilities") {
                 Ok(with_bridge_identity(response))
             } else {
@@ -2704,11 +2749,11 @@ fn call_tool(
             let is_batch = op == "batch";
             let wait = arguments["wait_seconds"].as_f64().unwrap_or(30.0);
             let detail = arguments["response_detail"].as_str().unwrap_or("compact");
-            let gui = client(clients, session_id)?;
+            let gui = client(clients, session_id).await?;
             let mut response = if is_batch {
-                gui.execute_batch(request, wait, pump, mcp_id)?
+                gui.execute_batch(request, wait, pump, mcp_id).await?
             } else {
-                gui.request(request, wait, pump, mcp_id)?
+                gui.request(request, wait, pump, mcp_id).await?
             };
             if !val_res.warnings.is_empty() {
                 if let Some(object) = response.as_object_mut() {
@@ -2721,7 +2766,7 @@ fn call_tool(
             if is_batch && detail == "summary" {
                 Ok(summarize_batch_response(response, session_id))
             } else {
-                shape_execute_response(response, detail, gui, pump).map_err(CallError::from)
+                shape_execute_response(response, detail, gui, pump).await.map_err(CallError::from)
             }
         }
         "ocs_capture" => {
@@ -2816,7 +2861,7 @@ fn call_tool(
             if let Some(document_id) = requested_doc_id {
                 req["document_id"] = json!(document_id);
             }
-            let result = client(clients, session_id)?.request(req, 30.0, pump, mcp_id)?;
+            let result = client(clients, session_id).await?.request(req, 30.0, pump, mcp_id).await?;
             if result["ok"].as_bool() != Some(true)
                 || result["status"].as_str() != Some("completed")
             {
@@ -3004,19 +3049,7 @@ fn call_tool(
                 })),
             }
         }
-        _ => {
-            let Some(descriptor) = crate::mcp_intent::find_descriptor(name) else {
-                // Backstop: the dispatcher rejects unknown names first with -32602.
-                return Err(CallError::Tool(format!("Unknown tool: {name}")));
-            };
-            let normalized = normalize_intent_arguments(name, arguments, clients)?;
-            let session_id = normalized["ocs_session_id"]
-                .as_str()
-                .ok_or_else(|| CallError::Tool("missing normalized ocs_session_id".to_string()))?;
-            let (facade, facade_arguments) =
-                crate::mcp_intent::facade_arguments(descriptor, &normalized, session_id, None);
-            call_tool(facade, &facade_arguments, clients, resources, pump, mcp_id)
-        }
+        _ => Err(CallError::Tool(format!("Unknown tool: {name}"))),
     }
 }
 
@@ -3440,7 +3473,8 @@ fn task_value(task: &McpTask, status: &str) -> Value {
     value
 }
 
-fn poll_task(
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn poll_task(
     task: &mut McpTask,
     clients: &mut HashMap<String, GuiClient>,
     resources: &mut ResourceStore,
@@ -3467,7 +3501,7 @@ fn poll_task(
     arguments["wait_seconds"] = Value::from(0);
     // Task re-issues are server-driven with no client wait: no MCP id to
     // match cancels against, and a cancel here only means "stop polling".
-    match call_tool(&task.name, &arguments, clients, resources, pump, None) {
+    match call_tool(&task.name, &arguments, clients, resources, pump, None).await {
         Ok(value) if matches!(value["status"].as_str(), Some("accepted" | "running")) => {
             task_value(task, "working")
         }
@@ -3528,7 +3562,8 @@ fn unsupported_protocol(id: Value, requested: &str) -> Value {
     })
 }
 
-fn handle_message(
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn handle_message(
     message: Value,
     clients: &mut HashMap<String, GuiClient>,
     tasks: &mut TaskStore,
@@ -3602,7 +3637,7 @@ fn handle_message(
         "ping" => response(id, protocol_result(json!({}), modern, None)),
         "resources/list" => {
             let mut session_ids = Vec::new();
-            if let Ok(available) = descriptors() {
+            if let Ok(available) = descriptors().await {
                 for (desc, _) in available {
                     session_ids.push(desc.session_id);
                 }
@@ -3641,7 +3676,7 @@ fn handle_message(
             let Some(uri) = params["uri"].as_str() else {
                 return Some(rpc_error(id, -32602, "Missing resource uri"));
             };
-            match read_resource(uri, clients, resources, pump, Some(&id)) {
+            match read_resource(uri, clients, resources, pump, Some(&id)).await {
                 Ok(contents) => {
                     response(id, protocol_result(contents, modern, Some(RESOURCE_TTL_MS)))
                 }
@@ -3706,10 +3741,10 @@ fn handle_message(
                 .get("arguments")
                 .cloned()
                 .unwrap_or_else(|| json!({}));
-            let called = match normalize_intent_arguments(name, &arguments, clients) {
+            let called = match normalize_intent_arguments(name, &arguments, clients).await {
                 Ok(normalized) => {
                     arguments = normalized;
-                    call_tool(name, &arguments, clients, resources, pump, Some(&id))
+                    call_tool(name, &arguments, clients, resources, pump, Some(&id)).await
                 }
                 Err(error) => Err(error),
             };
@@ -3769,7 +3804,7 @@ fn handle_message(
             };
             response(
                 id,
-                protocol_result(poll_task(task, clients, resources, pump), true, None),
+                protocol_result(poll_task(task, clients, resources, pump).await, true, None),
             )
         }
         "tasks/update" if modern && supports_tasks(&params) => {
@@ -3803,6 +3838,7 @@ fn handle_message(
 
 /// Synchronize agent tool schemas and instructions to ~/.gemini/antigravity/mcp/opencadstudio/.
 /// Returns true if the target directory was found or created and schemas were written.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn sync_agent_tool_schemas() -> bool {
     let home = std::env::var("USERPROFILE")
         .or_else(|_| std::env::var("HOME"))
@@ -3849,19 +3885,21 @@ pub fn sync_agent_tool_schemas() -> bool {
 /// server-side between polls: find its GUI request via the inflight map and
 /// dismiss it now, so the next poll answers `cancelled`. Unknown ids are
 /// ignored (spec: fire-and-forget, races expected).
-fn idle_cancel(clients: &mut HashMap<String, GuiClient>, params: &Value) {
+#[cfg_attr(not(target_arch = "wasm32"), maybe_async::must_be_sync)]
+async fn idle_cancel(clients: &mut HashMap<String, GuiClient>, params: &Value) {
     let Some(key) = params.get("requestId").map(|id| id.to_string()) else {
         return;
     };
     for gui in clients.values_mut() {
         if let Some(gui_id) = gui.inflight.remove(&key) {
-            gui.dismiss(Some(&gui_id));
+            gui.dismiss(Some(&gui_id)).await;
         }
     }
 }
 
 /// Agent schema sync is a local convenience, not protocol: operators
 /// disable it with `OCS_SKIP_SCHEMA_SYNC` set to any value.
+#[cfg(not(target_arch = "wasm32"))]
 fn schema_sync_enabled() -> bool {
     std::env::var_os("OCS_SKIP_SCHEMA_SYNC").is_none()
 }
@@ -3871,6 +3909,7 @@ fn schema_sync_enabled() -> bool {
 /// A reader thread feeds lines through a channel so wait loops can observe
 /// `notifications/cancelled` mid-wait (see [`CancelPump`]). The reader never
 /// writes: this loop is the only stdout writer.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn run() {
     if schema_sync_enabled() && sync_agent_tool_schemas() {
         eprintln!("MCP agent schemas synchronized");

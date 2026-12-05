@@ -384,6 +384,20 @@ impl OpenCADStudio {
         Ok(self.control_embed_image_with(req.clone(), path, read_embed_image))
     }
 
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn control_embed_image(&mut self, req: &Value) -> Result<Task<Message>, Value> {
+        let path = string(req, "path")?;
+        if req["linked"] == true {
+            return Err(failure("embed_failed", "Use an embedded image for a browser attachment"));
+        }
+        let bytes = crate::mcp::browser::source_image(path)
+            .ok_or_else(|| failure("embed_failed", "Choose an image staged in this editor"))?;
+        let image = crate::io::ole_embed::EmbeddedImage::from_bytes(path.to_owned(), bytes)
+            .map_err(|e| failure("embed_failed", e))?;
+        self.place_embedded_image(self.active_tab, req, path, &image)?;
+        Ok(Task::none())
+    }
+
     /// The picture is read and decoded off the UI thread; it is placed when
     /// the worker ends ([`Self::finish_control_embed_image`]), and the
     /// operation settles then: with its result, or with the failure it
@@ -439,7 +453,6 @@ impl OpenCADStudio {
     }
 
     /// Place the picture read for `embed_image` request `req` in drawing `i`.
-    #[cfg(not(target_arch = "wasm32"))]
     fn place_embedded_image(
         &mut self,
         i: usize,

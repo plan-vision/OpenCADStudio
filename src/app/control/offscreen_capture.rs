@@ -603,6 +603,10 @@ pub(super) fn save_capture_png(image: &image::RgbaImage, path: &str) -> Result<(
         image
             .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
             .map_err(|e| e.to_string())?;
+        if crate::mcp::browser::is_capture_path(path) {
+            crate::mcp::browser::retain_capture(path, png);
+            return Ok(());
+        }
         let download = path
             .rsplit(['/', '\\'])
             .next()

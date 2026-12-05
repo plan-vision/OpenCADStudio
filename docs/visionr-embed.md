@@ -4,6 +4,10 @@ Plan-Vision, 2026-12-04. In embedded mode the host opens the drawing and request
 
 Hosts can request editor controls when the ready capabilities include `hostControls`. Send `hostControls: true` on `ocs:open`, optionally with a six-digit CSS hex color in `primary`. The ribbon emits `ocs:exit`. The status bar emits `ocs:save-intent` for modified, writable drawings. The host chooses how to leave and when to send the existing `ocs:request-save` message.
 
+For a new VisionR release, build the published `main` of `plan-vision/OpenCADStudio` with `scripts/build-visionr-web.sh`. The script verifies the source revision and requires a clean checkout. Use the resulting commit for the release tag and archive. VisionR installations download the pinned release and verify its checksums.
+
+To sync the fork, fetch `main` from `https://github.com/HakanSeven12/OpenCADStudio.git` as the `upstream` remote, merge `upstream/main` into the fork’s `main`, test the editor and push. Release tags keep prior builds reproducible.
+
 To build from the release commit on Linux, use Rust 1.100.1, Trunk 0.22.2 and wasm-bindgen-cli 0.2.108. Install the wasm32-unknown-unknown Rust target, then run:
 
 ```sh

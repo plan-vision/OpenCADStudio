@@ -87,24 +87,22 @@ impl Ribbon {
     }
 
     pub fn host_resize_button(&self, fullscreen: bool) -> Element<'_, Message> {
-        let icon: &[u8] = if fullscreen { include_bytes!("../../../assets/icons/ui/dialog_restore.svg") }
-            else { include_bytes!("../../../assets/icons/ui/dialog_expand.svg") };
+        let corners = if fullscreen {
+            "M5 9h4V5m6 0v4h4M5 15h4v4m6 0v-4h4"
+        } else {
+            "M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"
+        };
         let row_height = self.tab_row_h();
-        let resize = button(container(icons::themed(icon, 20.0)).center(iced::Fill))
+        let resize = button(container(icons::line_icon(corners, 20.0)).center(iced::Fill))
             .width(HOST_BUTTON_W).height(row_height - 3.0).padding(0)
-            .on_press(Message::HostDialogResize).style(button::subtle);
+            .on_press(Message::HostDialogResize).style(host_navigation_style);
         container(crate::ui::kit::tooltip(resize, if fullscreen { crate::t!("Restore") } else { crate::t!("Maximize") },
             crate::ui::kit::TipPosition::Bottom)).align_bottom(row_height).into()
     }
 
-    pub fn host_exit_button(&self, dirty: bool) -> Element<'_, Message> {
+    pub fn host_exit_button(&self) -> Element<'_, Message> {
         let icon = include_bytes!("../../../assets/icons/ui/exit_editor.svg");
-        let size = 20.0;
-        let image = if dirty {
-            icons::themed(icon, size)
-        } else {
-            icons::tinted(icon, size, |_| Color::WHITE)
-        };
+        let image = icons::tinted(icon, 20.0, chrome::title_text);
         // The host clips the first 3 px of the embedded ribbon.
         let row_height = self.tab_row_h();
         let exit = button(container(image).center(iced::Fill))
@@ -112,7 +110,7 @@ impl Ribbon {
             .height(row_height - 3.0)
             .padding(0)
             .on_press(Message::HostExit)
-            .style(if dirty { button::subtle } else { chrome::host_primary_button });
+            .style(host_navigation_style);
         container(crate::ui::kit::tooltip(
             exit,
             crate::t!("Back"),
@@ -224,4 +222,9 @@ mod tests {
             assert!(known.contains(&command), "{command} is not registered");
         }
     }
+}
+
+
+fn host_navigation_style(theme: &Theme, status: button::Status) -> button::Style {
+    button::Style { text_color: chrome::title_text(theme), ..button::subtle(theme, status) }
 }

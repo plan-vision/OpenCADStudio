@@ -3797,7 +3797,6 @@ bg={bg_ms:.1}ms n={view_count}"
                         self.ribbon_closed,
                         is_paper,
                         tab.is_start,
-                        tab.dirty,
                         tab.history.undo_stack.len(),
                         tab.history.redo_stack.len(),
                         self.show_block_palette,
@@ -3816,7 +3815,7 @@ bg={bg_ms:.1}ms n={view_count}"
                         row![
                             container(self.ribbon.logo_button(false)).padding([0, 6]),
                             self.ribbon
-                                .with_search_box(crate::ui::menu_bar::view(self.menu_context()), tab.dirty),
+                                .with_search_box(crate::ui::menu_bar::view(self.menu_context())),
                         ]
                         .align_y(iced::Center),
                     );

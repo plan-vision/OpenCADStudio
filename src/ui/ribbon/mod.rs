@@ -1496,7 +1496,6 @@ impl Ribbon {
         closed: bool,
         is_paper: bool,
         is_start: bool,
-        dirty: bool,
         undo_count: usize,
         redo_count: usize,
         show_block_palette: bool,
@@ -1693,7 +1692,7 @@ impl Ribbon {
         // Without the menu row the search box ends the tab row.
         if own_ends {
             tab_row = tab_row.push(
-                PosReport::new(TAB_ROW_SEARCH_ID, self.header_end_controls(dirty))
+                PosReport::new(TAB_ROW_SEARCH_ID, self.header_end_controls())
                     .report_width(span.after(), TAB_ROW_GAP + right_pad),
             );
         }
@@ -1735,7 +1734,7 @@ impl Ribbon {
             .into(),
             // Closed, the tab row has nothing left to show.
             None if self.in_title_bar && closed => Space::new().into(),
-            Some(menu_row) if !show_logo => column![self.with_search_box(menu_row, dirty), tab_bar].into(),
+            Some(menu_row) if !show_logo => column![self.with_search_box(menu_row), tab_bar].into(),
             Some(menu_row) => row![
                 PosReport::new(
                     TAB_ROW_LOGO_ID,
@@ -1745,7 +1744,7 @@ impl Ribbon {
                     }),
                 )
                 .report_width(span.before(), 0.0),
-                column![self.with_search_box(menu_row, dirty), tab_bar].width(Fill),
+                column![self.with_search_box(menu_row), tab_bar].width(Fill),
             ]
             .into(),
             None => tab_bar.into(),
@@ -1790,11 +1789,11 @@ impl Ribbon {
         self.tab_row_h() - 4.0
     }
 
-    fn header_end_controls(&self, dirty: bool) -> Element<'_, Message> {
+    fn header_end_controls(&self) -> Element<'_, Message> {
         let search = self.search_box();
         if crate::host_controls_enabled() {
             let search = container(search).padding(Padding { bottom: 1.0, ..Padding::ZERO });
-            let mut controls = row![self.host_exit_button(dirty)].spacing(0).align_y(iced::Bottom);
+            let mut controls = row![self.host_exit_button()].spacing(0).align_y(iced::Bottom);
             if let Some(full) = crate::host_dialog_size() {
                 controls = controls.push(self.host_resize_button(full));
             }
@@ -1805,14 +1804,14 @@ impl Ribbon {
     }
 
     /// The menu row with the search box at its right end.
-    pub fn with_search_box<'a>(&'a self, menu_row: Element<'a, Message>, dirty: bool) -> Element<'a, Message> {
+    pub fn with_search_box<'a>(&'a self, menu_row: Element<'a, Message>) -> Element<'a, Message> {
         // The box sits in the menu row now, also when the app shows that row
         // without the ribbon's own view.
         self.search_in_tab_row.store(false, Ordering::Relaxed);
         container(
             row![
                 container(menu_row).width(Fill),
-                container(self.header_end_controls(dirty)).padding(Padding { left: 6.0, right: if crate::host_controls_enabled() { 0.0 } else { 6.0 }, ..Padding::ZERO }),
+                container(self.header_end_controls()).padding(Padding { left: 6.0, right: if crate::host_controls_enabled() { 0.0 } else { 6.0 }, ..Padding::ZERO }),
             ]
             .align_y(iced::Center),
         )
@@ -1937,7 +1936,7 @@ impl Ribbon {
     pub fn title_bar_search(&self) -> Element<'_, Message> {
         self.search_in_tab_row.store(false, Ordering::Relaxed);
         self.narrow_shown.store(self.narrow(), Ordering::Relaxed);
-        let search = PosReport::new(TAB_ROW_SEARCH_ID, self.header_end_controls(false));
+        let search = PosReport::new(TAB_ROW_SEARCH_ID, self.header_end_controls());
         wheel::WheelTabs::new(search, false)
             .refit_when(|| self.search_fit_stale() || self.title_room_stale())
             .into()

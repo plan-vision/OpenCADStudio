@@ -86,6 +86,17 @@ impl Ribbon {
         PosReport::new(APP_MENU_ID, logo).into()
     }
 
+    pub fn host_resize_button(&self, fullscreen: bool) -> Element<'_, Message> {
+        let icon: &[u8] = if fullscreen { include_bytes!("../../../assets/icons/ui/dialog_restore.svg") }
+            else { include_bytes!("../../../assets/icons/ui/dialog_expand.svg") };
+        let row_height = self.tab_row_h();
+        let resize = button(container(icons::themed(icon, 20.0)).center(iced::Fill))
+            .width(HOST_BUTTON_W).height(row_height - 3.0).padding(0)
+            .on_press(Message::HostDialogResize).style(button::subtle);
+        container(crate::ui::kit::tooltip(resize, if fullscreen { crate::t!("Restore") } else { crate::t!("Fullscreen") },
+            crate::ui::kit::TipPosition::Bottom)).align_bottom(row_height).into()
+    }
+
     pub fn host_exit_button(&self, dirty: bool) -> Element<'_, Message> {
         let icon = include_bytes!("../../../assets/icons/ui/exit_editor.svg");
         let size = 20.0;

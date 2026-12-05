@@ -147,11 +147,20 @@ mod web {
     }
 
     static HOST_CONTROLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    static HOST_DIALOG_SIZE: AtomicU8 = AtomicU8::new(0);
     static HOST_DIALOG_CLOSE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     static HOST_PRIMARY: AtomicU64 = AtomicU64::new(u64::MAX);
 
     pub fn host_controls() -> bool {
         HOST_CONTROLS.load(Ordering::Relaxed)
+    }
+
+    pub fn host_dialog_size() -> Option<bool> {
+        match HOST_DIALOG_SIZE.load(Ordering::Relaxed) {
+            1 => Some(false),
+            2 => Some(true),
+            _ => None,
+        }
     }
 
     pub fn host_dialog_close() -> bool {
@@ -274,6 +283,9 @@ mod web {
                                 return;
                             };
                             HOST_CONTROLS.store(bool_prop(&data, "hostControls").unwrap_or(false), Ordering::Relaxed);
+                            HOST_DIALOG_SIZE.store(match bool_prop(&data, "hostDialogFullscreen") {
+                                Some(true) => 2, Some(false) => 1, None => 0,
+                            }, Ordering::Relaxed);
                             HOST_DIALOG_CLOSE.store(bool_prop(&data, "hostDialogClose").unwrap_or(false), Ordering::Relaxed);
                             let primary = str_prop(&data, "primary").and_then(|value| {
                                 let hex = value.strip_prefix('#')?;
@@ -285,6 +297,14 @@ mod web {
                                 bytes,
                                 read_only,
                             })
+                        }
+                        "ocs:dialog-size" => {
+                            if host_dialog_size().is_some() {
+                                if let Some(full) = bool_prop(&data, "fullscreen") {
+                                    HOST_DIALOG_SIZE.store(if full { 2 } else { 1 }, Ordering::Relaxed);
+                                }
+                            }
+                            None
                         }
                         "ocs:request-save" => Some(HostCommand::RequestSave {
                             format: str_prop(&data, "format"),
@@ -313,7 +333,7 @@ mod web {
             closure.forget();
 
             let caps = js_sys::Array::new();
-            for cap in ["dwg", "dxf", "readOnly", "save", "saveId", "dirty", "hostControls", "hostDialogClose"] {
+            for cap in ["dwg", "dxf", "readOnly", "save", "saveId", "dirty", "hostControls", "hostDialogClose", "hostDialogFullscreen"] {
                 caps.push(&JsValue::from_str(cap));
             }
             post_to_host(

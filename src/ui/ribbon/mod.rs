@@ -1794,7 +1794,7 @@ impl Ribbon {
         let search = self.search_box();
         if crate::host_controls_enabled() {
             let search = container(search).padding(Padding { bottom: 1.0, ..Padding::ZERO });
-            row![search, self.host_exit_button(dirty)].spacing(HOST_END_GAP).align_y(iced::Bottom).into()
+            row![search].push_maybe(crate::host_dialog_size().map(|full| self.host_resize_button(full))).push(self.host_exit_button(dirty)).spacing(HOST_END_GAP).align_y(iced::Bottom).into()
         } else {
             search
         }

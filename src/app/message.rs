@@ -1026,6 +1026,7 @@ pub enum Message {
     /// Toggle selection cycling for overlapping objects.
     HostExit,
     HostDialogClose,
+    HostDialogResize,
     HostSave,
     ToggleSelectionCycling,
     /// Add an object from the selection-cycling list box to the selection.

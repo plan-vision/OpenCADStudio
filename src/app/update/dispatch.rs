@@ -4714,10 +4714,11 @@ impl OpenCADStudio {
                 self.save_config();
                 Task::none()
             }
-            Message::HostSave | Message::HostExit | Message::HostDialogClose => {
+            Message::HostSave | Message::HostExit | Message::HostDialogClose | Message::HostDialogResize => {
                 #[cfg(target_arch = "wasm32")]
                 match msg {
                     Message::HostSave => crate::io::host_bridge::request_host_action("ocs:save-intent"),
+                    Message::HostDialogResize => crate::io::host_bridge::request_host_action("ocs:dialog-resize"),
                     Message::HostDialogClose => crate::io::host_bridge::request_host_action("ocs:dialog-close"),
                     _ => crate::io::host_bridge::request_host_action("ocs:exit"),
                 }

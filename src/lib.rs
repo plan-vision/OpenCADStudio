@@ -77,6 +77,13 @@ pub(crate) fn host_controls_enabled() -> bool {
     { false }
 }
 
+pub(crate) fn host_dialog_size() -> Option<bool> {
+    #[cfg(target_arch = "wasm32")]
+    { io::host_bridge::host_dialog_size() }
+    #[cfg(not(target_arch = "wasm32"))]
+    { None }
+}
+
 pub mod loader;
 pub mod mcp;
 pub mod mcp_intent;

@@ -745,7 +745,11 @@ impl StatusBar {
                     .on_press(Message::HostDialogClose)
                     .height(24)
                     .padding([2, 9])
-                    .style(crate::ui::style::chrome::host_primary_button)
+                    .style(if host_save == Some(true) {
+                        crate::ui::style::form::neutral_button
+                    } else {
+                        crate::ui::style::chrome::host_primary_button
+                    })
                     .into(),
             );
         }
